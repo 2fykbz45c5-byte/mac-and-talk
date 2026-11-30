@@ -107,7 +107,7 @@ a { color: inherit; text-decoration: none; }
 // Configure with the same Supabase project as the management page.
 const SUPABASE_URL = "https://gprdmwjqgyrvqrgjkycc.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
-const TABLE_NAME = "class_students";
+const TABLE_NAME = "our_class_student_profiles";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const params = new URLSearchParams(location.search);
 const selectedClass = params.get("class") || params.get("class_name") || "3ème Math";
