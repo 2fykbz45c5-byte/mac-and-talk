@@ -43,192 +43,205 @@
 <p class="footnote">One page to add, update and remove student profiles. The public page displays the same saved directory.</p>
 </main>
 <script>
-// 1) Paste your Supabase project URL and anon/public key here.
-    const SUPABASE_URL = "https://gprdmwjqgyrvqrgjkycc.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
-    const TABLE_NAME = "our_class_student_profiles";
-    // Change this to the exact name of your Supabase Storage bucket if needed.
-    const PHOTO_BUCKET = "student-photos";
-    let selectedPhotoFile = null;
+const SUPABASE_URL = "https://gprdmwjqgyrvqrgjkycc.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
+const TABLE_NAME = "our_class_student_profiles";
+const PHOTO_BUCKET = "student-photos";
+let selectedPhotoFile = null;
 
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const form = document.getElementById("studentForm");
-    const $ = (id) => document.getElementById(id);
-    let students = [];
-    const pageParams = new URLSearchParams(location.search);\n    const selectedClass = pageParams.get("class") || pageParams.get("class_name") || "3ème Math";\n    $("classLabel").textContent = selectedClass;\n    $("studentClass").value = selectedClass;
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false
+  }
+});
 
-    const esc = (value = "") => String(value).replace(/[&<>"']/g, ch => ({
-      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-    }[ch]));
+const form = document.getElementById("studentForm");
+const $ = (id) => document.getElementById(id);
+let students = [];
+const pageParams = new URLSearchParams(location.search);
+const selectedClass = pageParams.get("class") || pageParams.get("class_name") || "3ème Math";
+$("classLabel").textContent = selectedClass;
+$("studentClass").value = selectedClass;
 
-    function showMessage(message, error = false) {
-      $("formMessage").textContent = message;
-      $("formMessage").className = "form-message" + (error ? " error" : " success");
+const esc = (value = "") => String(value).replace(/[&<>"']/g, ch => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[ch]));
+
+function showMessage(message, error = false) {
+  $("formMessage").textContent = message;
+  $("formMessage").className = "form-message" + (error ? " error" : " success");
+}
+
+function resetForm() {
+  form.reset();
+  $("studentId").value = "";
+  $("studentClass").value = selectedClass;
+  $("formHeading").textContent = "Add a student";
+  $("saveBtn").innerHTML = 'Save student <span>→</span>';
+  $("cancelEdit").classList.add("hidden");
+  $("photoPreview").innerHTML = "<span>PHOTO</span>";
+  $("bioCount").textContent = "0";
+}
+
+function previewPhoto(url) {
+  $("photoPreview").innerHTML = url
+    ? `<img src="${esc(url)}" alt="Student photo preview" onerror="this.parentElement.innerHTML='<span>PHOTO</span>'">`
+    : "<span>PHOTO</span>";
+}
+
+function renderList() {
+  const q = $("searchInput").value.trim().toLowerCase();
+  const filtered = students.filter(s =>
+    [s.full_name, s.class_name, s.interest, s.role].join(" ").toLowerCase().includes(q)
+  );
+  $("studentCount").textContent = students.length;
+  $("studentsList").innerHTML = filtered.length ? filtered.map(s => `
+    <article class="student-row">
+      <div class="mini-avatar">${s.photo_url ? `<img src="${esc(s.photo_url)}" alt="">` : esc((s.full_name || "?").slice(0,1).toUpperCase())}</div>
+      <div class="student-info"><strong>${esc(s.full_name)}</strong><small>${esc(s.class_name)}${s.interest ? " · " + esc(s.interest) : ""}</small></div>
+      <div class="row-actions">
+        <button type="button" class="icon-btn edit-btn" data-id="${esc(s.id)}" aria-label="Edit ${esc(s.full_name)}" title="Edit">✎</button>
+        <button type="button" class="icon-btn delete-btn" data-id="${esc(s.id)}" aria-label="Delete ${esc(s.full_name)}" title="Delete">×</button>
+      </div>
+    </article>`).join("") : `<div class="empty-state"><span>✦</span><p>${q ? "No matching students." : "No students added yet."}</p><small>${q ? "Try another name." : "Your saved profiles will appear here."}</small></div>`;
+}
+
+async function loadStudents() {
+  showMessage("Loading directory…");
+  const { data, error } = await db
+    .from(TABLE_NAME)
+    .select("*")
+    .eq("class_name", selectedClass)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    showMessage(`Could not load students (${error.status || "error"}): ${error.message}`, true);
+    console.error(error);
+    return;
+  }
+  students = data || [];
+  renderList();
+  showMessage("Directory loaded.");
+}
+
+function editStudent(id) {
+  const s = students.find(item => String(item.id) === String(id));
+  if (!s) return;
+  $("studentId").value = s.id;
+  $("studentName").value = s.full_name || "";
+  $("studentClass").value = s.class_name || "";
+  $("studentRole").value = s.role || "";
+  $("studentInterest").value = s.interest || "";
+  $("studentBio").value = s.bio || "";
+  $("photoUrl").value = s.photo_url || "";
+  $("photoFile").value = "";
+  selectedPhotoFile = null;
+  $("bioCount").textContent = ($("studentBio").value || "").length;
+  previewPhoto(s.photo_url || "");
+  $("formHeading").textContent = "Edit student";
+  $("saveBtn").innerHTML = 'Update student <span>→</span>';
+  $("cancelEdit").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function uploadStudentPhoto(file) {
+  if (!file) return null;
+  if (!file.type.startsWith("image/")) throw new Error("Please choose an image file.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("The photo must be 5 MB or smaller.");
+
+  const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const filePath = `${selectedClass.replace(/[^a-z0-9_-]/gi, "_")}/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await db.storage
+    .from(PHOTO_BUCKET)
+    .upload(filePath, file, { upsert: true, contentType: file.type });
+
+  if (uploadError) throw uploadError;
+  const { data } = db.storage.from(PHOTO_BUCKET).getPublicUrl(filePath);
+  return data.publicUrl;
+}
+
+$("photoFile").addEventListener("change", event => {
+  selectedPhotoFile = event.target.files && event.target.files[0] ? event.target.files[0] : null;
+  if (selectedPhotoFile) {
+    $("photoUrl").value = "";
+    const localPreview = URL.createObjectURL(selectedPhotoFile);
+    $("photoPreview").innerHTML = `<img src="${localPreview}" alt="Selected student photo">`;
+  }
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const id = $("studentId").value;
+  $("saveBtn").disabled = true;
+  showMessage(selectedPhotoFile ? "Uploading photo and saving…" : "Saving…");
+
+  let photoUrl = $("photoUrl").value.trim() || null;
+  try {
+    if (selectedPhotoFile) {
+      photoUrl = await uploadStudentPhoto(selectedPhotoFile);
+    }
+  } catch (uploadError) {
+    $("saveBtn").disabled = false;
+    console.error(uploadError);
+    showMessage(uploadError.message || "Photo upload failed. Check your Storage bucket and permissions.", true);
+    return;
+  }
+
+  const payload = {
+    full_name: $("studentName").value.trim(),
+    class_name: $("studentClass").value.trim(),
+    role: $("studentRole").value.trim(),
+    interest: $("studentInterest").value.trim(),
+    bio: $("studentBio").value.trim(),
+    photo_url: photoUrl
+  };
+  try {
+    const result = id
+      ? await db.from(TABLE_NAME).update(payload).eq("id", id)
+      : await db.from(TABLE_NAME).insert(payload);
+
+    if (result.error) {
+      console.error(result.error);
+      showMessage(`Save failed (${result.error.status || "error"}): ${result.error.message}`, true);
+      return;
     }
 
-    function resetForm() {
-      form.reset();
-      $("studentId").value = "";
-      $("studentClass").value = selectedClass;
-      $("formHeading").textContent = "Add a student";
-      $("saveBtn").innerHTML = 'Save student <span>→</span>';
-      $("cancelEdit").classList.add("hidden");
-      $("photoPreview").innerHTML = "<span>PHOTO</span>";
-      $("bioCount").textContent = "0";
+    resetForm();
+    showMessage(id ? "Student updated successfully." : "Student saved successfully.");
+    await loadStudents();
+  } catch (saveError) {
+    console.error(saveError);
+    showMessage(saveError.message || "An unexpected error occurred while saving.", true);
+  } finally {
+    $("saveBtn").disabled = false;
+  }
+});
+
+$("studentsList").addEventListener("click", async (event) => {
+  const edit = event.target.closest(".edit-btn");
+  const del = event.target.closest(".delete-btn");
+  if (edit) editStudent(edit.dataset.id);
+  if (del) {
+    const student = students.find(s => String(s.id) === del.dataset.id);
+    if (!student || !confirm(`Delete ${student.full_name}? This cannot be undone.`)) return;
+    const { error } = await db.from(TABLE_NAME).delete().eq("id", del.dataset.id);
+    if (error) {
+      showMessage(`Delete failed (${error.status || "error"}): ${error.message}`, true);
+      console.error(error);
+      return;
     }
+    showMessage("Student deleted.");
+    await loadStudents();
+  }
+});
 
-    function previewPhoto(url) {
-      $("photoPreview").innerHTML = url
-        ? `<img src="${esc(url)}" alt="Student photo preview" onerror="this.parentElement.innerHTML='<span>PHOTO</span>'">`
-        : "<span>PHOTO</span>";
-    }
+$("photoUrl").addEventListener("input", e => { if (e.target.value.trim()) { selectedPhotoFile = null; $("photoFile").value = ""; } previewPhoto(e.target.value.trim()); });
+$("studentBio").addEventListener("input", e => $("bioCount").textContent = e.target.value.length);
+$("searchInput").addEventListener("input", renderList);
+$("cancelEdit").addEventListener("click", resetForm);
 
-    function renderList() {
-      const q = $("searchInput").value.trim().toLowerCase();
-      const filtered = students.filter(s =>
-        [s.full_name, s.class_name, s.interest, s.role].join(" ").toLowerCase().includes(q)
-      );
-      $("studentCount").textContent = students.length;
-      $("studentsList").innerHTML = filtered.length ? filtered.map(s => `
-        <article class="student-row">
-          <div class="mini-avatar">${s.photo_url ? `<img src="${esc(s.photo_url)}" alt="">` : esc((s.full_name || "?").slice(0,1).toUpperCase())}</div>
-          <div class="student-info"><strong>${esc(s.full_name)}</strong><small>${esc(s.class_name)}${s.interest ? " · " + esc(s.interest) : ""}</small></div>
-          <div class="row-actions">
-            <button type="button" class="icon-btn edit-btn" data-id="${esc(s.id)}" aria-label="Edit ${esc(s.full_name)}" title="Edit">✎</button>
-            <button type="button" class="icon-btn delete-btn" data-id="${esc(s.id)}" aria-label="Delete ${esc(s.full_name)}" title="Delete">×</button>
-          </div>
-        </article>`).join("") : `<div class="empty-state"><span>✦</span><p>${q ? "No matching students." : "No students added yet."}</p><small>${q ? "Try another name." : "Your saved profiles will appear here."}</small></div>`;
-    }
-
-    async function loadStudents() {
-      showMessage("Loading directory…");
-      const { data, error } = await db.from(TABLE_NAME).select("*").eq("class_name", selectedClass).order("created_at", { ascending: true });
-      if (error) {
-        showMessage("Could not load students. Check your Supabase setup and table permissions.", true);
-        console.error(error);
-        return;
-      }
-      students = data || [];
-      renderList();
-      showMessage("Directory loaded.");
-    }
-
-    function editStudent(id) {
-      const s = students.find(item => String(item.id) === String(id));
-      if (!s) return;
-      $("studentId").value = s.id;
-      $("studentName").value = s.full_name || "";
-      $("studentClass").value = s.class_name || "";
-      $("studentRole").value = s.role || "";
-      $("studentInterest").value = s.interest || "";
-      $("studentBio").value = s.bio || "";
-      $("photoUrl").value = s.photo_url || "";
-      $("photoFile").value = "";
-      selectedPhotoFile = null;
-      $("bioCount").textContent = ($("studentBio").value || "").length;
-      previewPhoto(s.photo_url || "");
-      $("formHeading").textContent = "Edit student";
-      $("saveBtn").innerHTML = 'Update student <span>→</span>';
-      $("cancelEdit").classList.remove("hidden");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    async function uploadStudentPhoto(file) {
-      if (!file) return null;
-      if (!file.type.startsWith("image/")) throw new Error("Please choose an image file.");
-      if (file.size > 5 * 1024 * 1024) throw new Error("The photo must be 5 MB or smaller.");
-
-      const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-      const filePath = `${selectedClass.replace(/[^a-z0-9_-]/gi, "_")}/${crypto.randomUUID()}.${extension}`;
-      const { error: uploadError } = await db.storage
-        .from(PHOTO_BUCKET)
-        .upload(filePath, file, { upsert: true, contentType: file.type });
-
-      if (uploadError) throw uploadError;
-      const { data } = db.storage.from(PHOTO_BUCKET).getPublicUrl(filePath);
-      return data.publicUrl;
-    }
-
-    $("photoFile").addEventListener("change", event => {
-      selectedPhotoFile = event.target.files && event.target.files[0] ? event.target.files[0] : null;
-      if (selectedPhotoFile) {
-        $("photoUrl").value = "";
-        const localPreview = URL.createObjectURL(selectedPhotoFile);
-        $("photoPreview").innerHTML = `<img src="${localPreview}" alt="Selected student photo">`;
-      }
-    });
-
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const id = $("studentId").value;
-      $("saveBtn").disabled = true;
-      showMessage(selectedPhotoFile ? "Uploading photo and saving…" : "Saving…");
-
-      let photoUrl = $("photoUrl").value.trim() || null;
-      try {
-        if (selectedPhotoFile) {
-          photoUrl = await uploadStudentPhoto(selectedPhotoFile);
-        }
-      } catch (uploadError) {
-        $("saveBtn").disabled = false;
-        console.error(uploadError);
-        showMessage(uploadError.message || "Photo upload failed. Check your Storage bucket and permissions.", true);
-        return;
-      }
-
-      const payload = {
-        full_name: $("studentName").value.trim(),
-        class_name: $("studentClass").value.trim(),
-        role: $("studentRole").value.trim(),
-        interest: $("studentInterest").value.trim(),
-        bio: $("studentBio").value.trim(),
-        photo_url: photoUrl
-      };
-      try {
-        const result = id
-          ? await db.from(TABLE_NAME).update(payload).eq("id", id)
-          : await db.from(TABLE_NAME).insert(payload);
-
-        if (result.error) {
-          console.error(result.error);
-          showMessage("Save failed. Check your sign-in and Supabase table permissions.", true);
-          return;
-        }
-
-        resetForm();
-        showMessage(id ? "Student updated successfully." : "Student saved successfully.");
-        await loadStudents();
-      } catch (saveError) {
-        console.error(saveError);
-        showMessage(saveError.message || "An unexpected error occurred while saving.", true);
-      } finally {
-        $("saveBtn").disabled = false;
-      }
-    });
-
-    $("studentsList").addEventListener("click", async (event) => {
-      const edit = event.target.closest(".edit-btn");
-      const del = event.target.closest(".delete-btn");
-      if (edit) editStudent(edit.dataset.id);
-      if (del) {
-        const student = students.find(s => String(s.id) === del.dataset.id);
-        if (!student || !confirm(`Delete ${student.full_name}? This cannot be undone.`)) return;
-        const { error } = await db.from(TABLE_NAME).delete().eq("id", del.dataset.id);
-        if (error) { showMessage("Delete failed. Check your permissions.", true); console.error(error); return; }
-        showMessage("Student deleted.");
-        await loadStudents();
-      }
-    });
-
-    $("photoUrl").addEventListener("input", e => { if (e.target.value.trim()) { selectedPhotoFile = null; $("photoFile").value = ""; } previewPhoto(e.target.value.trim()); });
-    $("studentBio").addEventListener("input", e => $("bioCount").textContent = e.target.value.length);
-    $("searchInput").addEventListener("input", renderList);
-    $("cancelEdit").addEventListener("click", resetForm);
-
-    if (SUPABASE_ANON_KEY === "PASTE_YOUR_SUPABASE_ANON_KEY_HERE") {
-      showMessage("Add your Supabase anon/public key in this file to connect the page.", true);
-    } else {
-      loadStudents();
-    }
+loadStudents();
 </script>
 </body></html>
