@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Class | Mac&Talk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+:root {
+  --navy: #10243e;
+  --navy2: #1c3657;
+  --yellow: #ffc629;
+  --muted: #6e7c90;
+  --line: #e5eaf1;
+  --bg: #f5f7fb;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #fff; color: var(--navy); font-family: 'DM Sans', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+.topbar { height: 76px; padding: 0 clamp(20px, 6vw, 88px); display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #edf0f5; position: relative; z-index: 2; }
+.logo { font: 800 25px Manrope, sans-serif; letter-spacing: -1.2px; white-space: nowrap; }
+.logo > span:first-child, .logo .dot { color: #dca900; }
+.back-link { color: #657287; font-size: 12px; font-weight: 700; }
+.back-link:hover { color: var(--navy); }
+.hero { min-height: 365px; padding: 65px clamp(22px, 9vw, 130px); display: flex; align-items: center; justify-content: space-between; gap: 35px; overflow: hidden; background: linear-gradient(115deg, #fffaf0 0%, #fff 57%, #f0f4fb 100%); }
+.hero-inner { max-width: 610px; position: relative; z-index: 1; }
+.eyebrow { color: #8a95a4; font-size: 10px; font-weight: 800; letter-spacing: 1.8px; }
+.hero h1 { margin: 14px 0 13px; font: 800 clamp(43px, 6vw, 68px)/1.05 Manrope, sans-serif; letter-spacing: -3px; }
+.hero h1 span, .section-heading h2 span { color: #dca900; }
+.hero-inner > p { max-width: 510px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.85; }
+.class-label { display: inline-flex; align-items: center; gap: 9px; margin-top: 23px; padding: 10px 14px; border: 1px solid #f0e6c9; border-radius: 999px; background: #fff; color: #755900; font-size: 12px; }
+.class-label span { color: #dca900; font-size: 17px; }
+.hero-art { width: 300px; height: 230px; flex: 0 0 300px; position: relative; display: grid; place-items: center; }
+.art-orbit { position: absolute; width: 190px; height: 190px; border: 1px solid #e8d9ae; border-radius: 50%; }
+.orbit-two { width: 240px; height: 145px; transform: rotate(-28deg); border-color: #dce4ef; }
+.art-center { width: 112px; height: 112px; display: grid; place-items: center; border-radius: 34px; background: var(--yellow); box-shadow: 0 18px 40px #dca90035; color: var(--navy); font-size: 64px; transform: rotate(-8deg); }
+.float-tag { position: absolute; padding: 9px 12px; border: 1px solid #edf0f5; border-radius: 10px; background: white; box-shadow: 0 9px 25px #10243e0d; color: var(--navy); font-size: 9px; font-weight: 900; letter-spacing: 1px; }
+.tag-one { top: 18px; left: 0; transform: rotate(-7deg); }
+.tag-two { right: 0; bottom: 18px; transform: rotate(6deg); }
+.students-section { max-width: 1240px; margin: 0 auto; padding: 75px 30px 80px; }
+.section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
+.section-heading h2 { margin: 9px 0 7px; font: 800 clamp(29px, 4vw, 39px) Manrope, sans-serif; letter-spacing: -1.5px; }
+.section-heading p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.student-total { display: flex; align-items: baseline; gap: 7px; padding: 10px 14px; border-radius: 11px; background: #fff8e6; color: #795a00; white-space: nowrap; }
+.student-total strong { font: 800 21px Manrope, sans-serif; }
+.student-total span { font-size: 11px; font-weight: 700; }
+.students-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.student-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 17px; background: #fff; box-shadow: 0 8px 25px #10243e08; transition: transform .2s ease, box-shadow .2s ease; }
+.student-card:hover { transform: translateY(-5px); box-shadow: 0 17px 38px #10243e12; }
+.photo-wrap { height: 245px; position: relative; overflow: hidden; display: grid; place-items: center; background: linear-gradient(140deg, #eaf0f7, #fff4d8); }
+.photo-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+.photo-fallback { width: 100%; height: 100%; display: grid; place-items: center; color: #8b6b15; font: 800 58px Manrope, sans-serif; background: radial-gradient(circle at 50% 35%, #fff7df, #eaf0f7 75%); }
+.photo-label { position: absolute; bottom: 13px; left: 13px; padding: 7px 9px; border-radius: 7px; background: #ffffffed; color: var(--navy); font-size: 8px; font-weight: 900; letter-spacing: 1px; }
+.student-content { padding: 19px 19px 21px; }
+.student-role { display: inline-block; margin-bottom: 8px; color: #a27b0b; font-size: 9px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; }
+.student-content h3 { margin: 0 0 10px; font: 800 19px Manrope, sans-serif; letter-spacing: -.4px; overflow-wrap: anywhere; }
+.student-detail { display: flex; align-items: center; gap: 7px; margin-bottom: 11px; color: #68778b; font-size: 11px; font-weight: 700; }
+.student-detail span { color: #dca900; }
+.student-bio { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+.loading-state { grid-column: 1 / -1; padding: 55px 20px; border: 1px dashed #dbe2ec; border-radius: 16px; background: #f9fafc; text-align: center; }
+.loading-icon { margin-bottom: 10px; color: #dca900; font-size: 31px; }
+.loading-state strong { color: var(--navy); font: 800 16px Manrope, sans-serif; }
+.loading-state p { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+.closing { max-width: 1180px; margin: 0 auto 70px; padding: 30px 35px; display: flex; align-items: center; gap: 22px; border: 1px solid #f2e7c9; border-radius: 18px; background: #fff9e9; }
+.closing-icon { width: 55px; height: 55px; flex: 0 0 55px; display: grid; place-items: center; border-radius: 15px; background: var(--yellow); font-size: 26px; }
+.closing h2 { margin: 6px 0; font: 800 22px Manrope, sans-serif; letter-spacing: -.6px; }
+.closing p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.footer { min-height: 90px; padding: 23px clamp(20px, 6vw, 88px); display: flex; align-items: center; gap: 22px; flex-wrap: wrap; border-top: 1px solid var(--line); }
+.footer .logo { font-size: 21px; }
+.footer p { margin: 0; color: var(--muted); font-size: 11px; }
+.footer small { margin-left: auto; color: #98a2b1; font-size: 10px; }
+@media (max-width: 850px) { .hero { padding-left: 6vw; padding-right: 6vw; } .hero-art { transform: scale(.85); transform-origin: right center; margin-left: -25px; } .students-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .closing { margin-left: 24px; margin-right: 24px; } }
+@media (max-width: 600px) {
+  .topbar { height: 67px; padding: 0 17px; }
+  .logo { font-size: 22px; }
+  .back-link { font-size: 10px; }
+  .hero { min-height: auto; padding: 52px 22px 35px; }
+  .hero h1 { letter-spacing: -2px; }
+  .hero-inner > p { font-size: 13px; }
+  .hero-art { display: none; }
+  .students-section { padding: 53px 18px 58px; }
+  .section-heading { align-items: flex-start; }
+  .student-total { padding: 8px 10px; }
+  .students-grid { grid-template-columns: 1fr; gap: 17px; }
+  .photo-wrap { height: 270px; }
+  .student-content { padding: 17px; }
+  .closing { margin: 0 18px 48px; padding: 22px; align-items: flex-start; gap: 14px; }
+  .closing-icon { width: 43px; height: 43px; flex-basis: 43px; font-size: 21px; }
+  .closing h2 { font-size: 18px; }
+  .footer { padding: 23px 18px; gap: 10px 17px; }
+  .footer small { width: 100%; margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<header class="topbar"><a class="logo" href="index.html"><span>Mac</span><span>&</span><span>Talk</span></a><a class="back-link" href="index.html">← Back to home</a></header>
+<main>
+<section class="hero"><div class="hero-inner"><div class="eyebrow">THE PEOPLE BEHIND THE VOICES</div><h1>Meet our <span>class.</span></h1><p>Different personalities, shared memories, and ideas worth listening to. Get to know the students in our class.</p><div class="class-label"><span>✦</span><strong id="className">3ème Math</strong></div></div><div class="hero-art" aria-hidden="true"><div class="art-orbit"></div><div class="art-orbit orbit-two"></div><div class="art-center">M</div><div class="float-tag tag-one">OUR CLASS</div><div class="float-tag tag-two">OUR STORIES</div></div></section>
+<section class="students-section"><div class="section-heading"><div><div class="eyebrow">THE CLASS DIRECTORY</div><h2>Say hello to <span>everyone.</span></h2><p>One class, many personalities. Meet the students who make it special.</p></div><div class="student-total"><strong id="studentTotal">—</strong><span>students</span></div></div><div id="studentsGrid" class="students-grid"><div class="loading-state"><div class="loading-icon">✳</div><strong>Loading our class</strong><p>Please wait while we bring the student profiles together.</p></div></div></section>
+<section class="closing"><div class="closing-icon">✳</div><div><div class="eyebrow">MAC&TALK COMMUNITY</div><h2>One class. Many stories.</h2><p>Different voices, shared memories, and a community that grows together.</p></div></section>
+</main>
+<footer class="footer"><a class="logo" href="index.html"><span>Mac</span><span>&</span><span>Talk</span></a><p>Made of voices, built together.</p><small>© Mac&Talk</small></footer>
+<script>
+// Configure with the same Supabase project as the management page.
+const SUPABASE_URL = "https://gprdmwjqgyrvqrgjkycc.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
+const TABLE_NAME = "class_students";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const params = new URLSearchParams(location.search);
+const selectedClass = params.get("class") || params.get("class_name") || "3ème Math";
+document.getElementById("className").textContent = selectedClass;
+const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+function initials(name=""){return name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"?";}
+function renderClassStudents(students){
+  const grid=document.getElementById("studentsGrid");
+  document.getElementById("studentTotal").textContent=students.length;
+  if(!students.length){grid.innerHTML='<div class="loading-state"><div class="loading-icon">✳</div><strong>No students added yet</strong><p>Student profiles for this class will appear here.</p></div>';return;}
+  grid.innerHTML=students.map(s=>`<article class="student-card">
+    <div class="photo-wrap">${s.photo_url?`<img src="${esc(s.photo_url)}" alt="${esc(s.full_name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;photo-fallback&quot;>${esc(initials(s.full_name))}</div>'">`:`<div class="photo-fallback">${esc(initials(s.full_name))}</div>`}<span class="photo-label">${esc(s.class_name||selectedClass)}</span></div>
+    <div class="student-content"><span class="student-role">${esc(s.role||"CLASS MEMBER")}</span><h3>${esc(s.full_name)}</h3>${s.interest?`<div class="student-detail"><span>✦</span>${esc(s.interest)}</div>`:""}<p class="student-bio">${esc(s.bio||"A member of our class community.")}</p></div>
+  </article>`).join("");
+}
+async function loadClassStudents(){
+  if(SUPABASE_ANON_KEY==="PASTE_YOUR_SUPABASE_ANON_KEY_HERE"){
+    document.getElementById("studentsGrid").innerHTML='<div class="loading-state"><div class="loading-icon">✳</div><strong>Connect your Supabase project</strong><p>Add your anon/public key in this HTML file to display student profiles.</p></div>';return;
+  }
+  const {data,error}=await db.from(TABLE_NAME).select("id,full_name,class_name,role,interest,bio,photo_url").eq("class_name",selectedClass).order("created_at",{ascending:true});
+  if(error){document.getElementById("studentsGrid").innerHTML='<div class="loading-state"><strong>Unable to load students</strong><p>Check the Supabase table and public read permissions.</p></div>';console.error(error);return;}
+  renderClassStudents(data||[]);
+}
+window.renderClassStudents=renderClassStudents;
+loadClassStudents();
+</script>
+</body></html>
