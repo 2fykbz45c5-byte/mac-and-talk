@@ -6,57 +6,240 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Manrope:wght@500;600;700;800&display=swap');
-
+<style>
 :root {
   --navy: #0f2342;
   --navy2: #1c3657;
   --yellow: #ffc629;
   --gold: #c99a08;
+  --amber: #dca900;
   --muted: #6e7c90;
   --line: #e5eaf1;
   --cream: #fbf6e9;
   --cream-line: #f2e7ca;
   --bg: #f5f7fb;
 }
+
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: #fff; color: var(--navy); font-family: 'DM Sans', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--navy);
+  font-family: 'DM Sans', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
 a { color: inherit; text-decoration: none; }
-.topbar { height: 76px; padding: 0 clamp(20px, 6vw, 88px); display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #edf0f5; position: relative; z-index: 2; }
-.logo { font: 800 25px Manrope, sans-serif; letter-spacing: -1.2px; white-space: nowrap; }
-.logo > span:first-child, .logo .dot { color: #dca900; }
-.back-link { color: #657287; font-size: 12px; font-weight: 700; }
-.back-link:hover { color: var(--navy); }
-.hero { min-height: 365px; padding: 65px clamp(22px, 9vw, 130px); display: flex; align-items: center; justify-content: space-between; gap: 35px; overflow: hidden; background: linear-gradient(115deg, #fffaf0 0%, #fff 57%, #f0f4fb 100%); }
-.hero-inner { max-width: 610px; position: relative; z-index: 1; }
-.eyebrow { color: #8a95a4; font-size: 10px; font-weight: 800; letter-spacing: 1.8px; }
-.hero h1 { margin: 14px 0 13px; font: 800 clamp(43px, 6vw, 68px)/1.05 Manrope, sans-serif; letter-spacing: -3px; }
-.hero h1 span, .section-heading h2 span { color: #dca900; }
-.hero-inner > p { max-width: 510px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.85; }
-.class-label { display: inline-flex; align-items: center; gap: 9px; margin-top: 23px; padding: 10px 14px; border: 1px solid #f0e6c9; border-radius: 999px; background: #fff; color: #755900; font-size: 12px; }
-.class-label span { color: #dca900; font-size: 17px; }
-.hero-art { width: 300px; height: 230px; flex: 0 0 300px; position: relative; display: grid; place-items: center; }
-.art-orbit { position: absolute; width: 190px; height: 190px; border: 1px solid #e8d9ae; border-radius: 50%; }
-.orbit-two { width: 240px; height: 145px; transform: rotate(-28deg); border-color: #dce4ef; }
-.art-center { width: 112px; height: 112px; display: grid; place-items: center; border-radius: 34px; background: var(--yellow); box-shadow: 0 18px 40px #dca90035; color: var(--navy); font-size: 64px; transform: rotate(-8deg); }
-.float-tag { position: absolute; padding: 9px 12px; border: 1px solid #edf0f5; border-radius: 10px; background: white; box-shadow: 0 9px 25px #10243e0d; color: var(--navy); font-size: 9px; font-weight: 900; letter-spacing: 1px; }
-.tag-one { top: 18px; left: 0; transform: rotate(-7deg); }
-.tag-two { right: 0; bottom: 18px; transform: rotate(6deg); }
 
-.students-section { max-width: 1480px; margin: 0 auto; padding: 75px 28px 80px; }
+/* Floating Pill Topbar */
+.topbar-wrap {
+  position: sticky;
+  top: 14px;
+  z-index: 20;
+  padding: 0 clamp(16px, 4vw, 48px);
+}
+.topbar {
+  max-width: 1440px;
+  margin: 0 auto;
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(15, 35, 66, 0.05);
+}
+.logo {
+  font: 800 23px Manrope, sans-serif;
+  letter-spacing: -1.1px;
+  white-space: nowrap;
+}
+.logo > span:first-child, .logo .dot { color: var(--amber); }
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform .15s ease, background .15s ease;
+}
+.back-link:hover {
+  background: #fff;
+  transform: translateX(-2px);
+}
+
+/* Framed Bento Hero */
+.hero-shell {
+  max-width: 1480px;
+  margin: 22px auto 0;
+  padding: 0 clamp(16px, 4vw, 48px);
+}
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid var(--cream-line);
+  background:
+    radial-gradient(circle at 88% 18%, rgba(255, 198, 41, 0.24), transparent 42%),
+    linear-gradient(125deg, #ffffff 0%, var(--cream) 58%, #ffffff 100%);
+  padding: clamp(38px, 5vw, 62px) clamp(26px, 5vw, 64px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  align-items: center;
+  gap: 32px;
+  box-shadow: 0 14px 36px rgba(15, 35, 66, 0.04);
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--gold);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+.eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--yellow);
+}
+.hero h1 {
+  margin: 14px 0 14px;
+  font: 800 clamp(38px, 5.2vw, 62px)/1.03 Manrope, sans-serif;
+  letter-spacing: -2.4px;
+}
+.hero h1 span, .section-heading h2 span { color: var(--amber); }
+.hero-inner > p {
+  max-width: 520px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.75;
+}
+.hero-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.class-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 15px;
+  border: 1px solid var(--cream-line);
+  border-radius: 12px;
+  background: #fff;
+  color: #755900;
+  font-size: 12.5px;
+  box-shadow: 0 4px 12px rgba(15, 35, 66, 0.04);
+}
+.class-label span { color: var(--amber); font-size: 16px; }
+
+/* Hero Spotlight Panel */
+.hero-panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 12px 30px rgba(15, 35, 66, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--yellow);
+  color: var(--navy);
+  font: 800 24px Manrope, sans-serif;
+  display: grid;
+  place-items: center;
+}
+.panel-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--cream);
+  border: 1px solid var(--cream-line);
+  color: #755900;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+}
+.panel-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mini-stat {
+  padding: 11px 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+.mini-stat strong {
+  display: block;
+  font: 800 19px Manrope, sans-serif;
+  color: var(--navy);
+}
+.mini-stat span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Directory Section */
+.students-section {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 46px clamp(16px, 4vw, 48px) 76px;
+}
+.directory-bar {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 22px 24px;
+  margin-bottom: 26px;
+  box-shadow: 0 6px 20px rgba(15, 35, 66, 0.04);
+}
 .section-heading {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 18px;
-  margin-bottom: 34px;
 }
-.section-heading h2 { margin: 9px 0 7px; font: 800 clamp(29px, 4vw, 39px) Manrope, sans-serif; letter-spacing: -1.5px; }
-.section-heading p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.section-heading h2 {
+  margin: 7px 0 4px;
+  font: 800 clamp(26px, 3.4vw, 35px) Manrope, sans-serif;
+  letter-spacing: -1.3px;
+}
+.section-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
 
-/* Directory Controls (Search + Session Filter) */
+/* Directory Controls */
 .directory-controls {
   display: flex;
   align-items: center;
@@ -67,35 +250,35 @@ a { color: inherit; text-decoration: none; }
   position: relative;
   display: flex;
   align-items: center;
-  min-width: 240px;
+  min-width: 250px;
 }
 .search-icon {
   position: absolute;
   left: 13px;
   width: 15px;
   height: 15px;
-  color: #8a95a4;
+  color: var(--muted);
   pointer-events: none;
 }
 .search-input {
   width: 100%;
   padding: 10px 34px 10px 36px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f8fafc;
+  background: var(--bg);
   color: var(--navy);
   font: 600 12.5px 'DM Sans', sans-serif;
   outline: none;
   transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
 }
 .search-input::placeholder {
-  color: #8a95a4;
+  color: var(--muted);
   font-weight: 500;
 }
 .search-input:focus {
   background: #fff;
-  border-color: #d4a617;
-  box-shadow: 0 0 0 3px rgba(255, 198, 41, 0.22);
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px rgba(255, 198, 41, 0.24);
 }
 .search-clear {
   position: absolute;
@@ -104,7 +287,7 @@ a { color: inherit; text-decoration: none; }
   height: 22px;
   border: 0;
   border-radius: 50%;
-  background: #e6ebf2;
+  background: var(--line);
   color: var(--navy);
   font-size: 12px;
   font-weight: 800;
@@ -113,78 +296,134 @@ a { color: inherit; text-decoration: none; }
   display: none;
   place-items: center;
 }
-.search-clear.visible {
-  display: grid;
-}
+.search-clear.visible { display: grid; }
 
-/* Session Filter Switcher */
 .session-filters {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px;
+  gap: 5px;
+  padding: 4px;
   border-radius: 12px;
-  background: #f5f7fb;
-  border: 1px solid #e6ebf2;
+  background: var(--bg);
+  border: 1px solid var(--line);
 }
 .filter-btn {
   border: 0;
   background: transparent;
   color: var(--muted);
   font: 700 12px 'DM Sans', sans-serif;
-  padding: 9px 15px;
-  border-radius: 8px;
+  padding: 8px 14px;
+  border-radius: 9px;
   cursor: pointer;
   transition: all .18s ease;
   white-space: nowrap;
 }
-.filter-btn:hover {
-  color: var(--navy);
-}
+.filter-btn:hover { color: var(--navy); }
 .filter-btn.active {
   background: var(--navy);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(15, 35, 66, 0.16);
+  box-shadow: 0 4px 10px rgba(15, 35, 66, 0.16);
 }
 
-.student-total { display: flex; align-items: baseline; gap: 7px; padding: 10px 14px; border-radius: 11px; background: #fff8e6; color: #795a00; white-space: nowrap; }
-.student-total strong { font: 800 21px Manrope, sans-serif; }
-.student-total span { font-size: 11px; font-weight: 700; }
+.student-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border-radius: 12px;
+  background: var(--cream);
+  border: 1px solid var(--cream-line);
+  color: #795a00;
+  white-space: nowrap;
+}
+.student-total strong { font: 800 20px Manrope, sans-serif; color: var(--navy); }
+.student-total span { font-size: 11.5px; font-weight: 700; }
 
-/* 5-Column Student Profile Grid */
-.students-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+/* 5-Column Editorial Student Cards */
+.students-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+}
 .student-card {
+  position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 22px 15px 20px;
-  border: 1px solid #e8edf4;
-  border-radius: 14px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 18px;
   background: #fff;
-  box-shadow: 0 6px 22px rgba(15, 35, 66, 0.06);
-  transition: transform .2s ease, box-shadow .2s ease;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(15, 35, 66, 0.045);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 .student-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 32px rgba(15, 35, 66, 0.11);
+  transform: translateY(-5px);
+  border-color: #d4a617;
+  box-shadow: 0 16px 34px rgba(15, 35, 66, 0.1);
+}
+
+/* Top Banner + Overlapping Avatar */
+.card-banner {
+  height: 54px;
+  background: linear-gradient(120deg, var(--navy) 0%, var(--navy2) 100%);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 14px;
+}
+.card-banner::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--yellow);
+}
+.class-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 198, 41, 0.45);
+  color: var(--yellow);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.card-body {
+  padding: 0 16px 18px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.avatar-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: -34px;
+  margin-bottom: 11px;
+  position: relative;
+  z-index: 2;
 }
 .avatar-ring {
-  width: 88px;
-  height: 88px;
-  padding: 3px;
-  border-radius: 50%;
-  border: 2.5px solid #d4a617;
+  width: 68px;
+  height: 68px;
+  padding: 2.5px;
+  border-radius: 18px;
+  border: 2px solid var(--yellow);
   background: #fff;
-  margin-bottom: 12px;
-  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(15, 35, 66, 0.14);
   overflow: hidden;
+  flex-shrink: 0;
 }
 .avatar-ring img {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
+  border-radius: 14px;
   object-fit: cover;
   object-position: center 25%;
   display: block;
@@ -192,29 +431,41 @@ a { color: inherit; text-decoration: none; }
 .photo-fallback {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
+  border-radius: 14px;
   display: grid;
   place-items: center;
-  color: #7d5d00;
-  font: 800 27px Manrope, sans-serif;
-  background: radial-gradient(circle at 50% 35%, #fff6d6, #e9eff7 80%);
+  color: var(--navy);
+  font: 800 22px Manrope, sans-serif;
+  background: linear-gradient(135deg, var(--cream), #fff);
 }
+.role-badge {
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--cream);
+  border: 1px solid var(--cream-line);
+  color: var(--gold);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .student-name {
-  margin: 0;
+  margin: 0 0 8px;
   color: var(--navy);
   font: 800 16px/1.25 Manrope, sans-serif;
   letter-spacing: -0.3px;
   overflow-wrap: anywhere;
 }
-.student-class {
-  margin: 4px 0 9px;
-  color: #c79606;
-  font-size: 12px;
-  font-weight: 700;
-}
 .student-quote {
-  margin: 0 0 14px;
-  color: #677487;
+  margin: 0 0 13px;
+  padding-left: 10px;
+  border-left: 2.5px solid var(--yellow);
+  color: var(--muted);
   font-size: 12px;
   font-style: italic;
   line-height: 1.5;
@@ -222,21 +473,11 @@ a { color: inherit; text-decoration: none; }
 }
 .remember-box {
   width: 100%;
-  text-align: left;
-  padding: 11px 12px;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
   background: var(--cream);
   border: 1px solid var(--cream-line);
   margin-bottom: 13px;
-}
-.student-role {
-  display: block;
-  margin-bottom: 4px;
-  color: #c29205;
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.7px;
-  text-transform: uppercase;
 }
 .remember-line {
   margin: 0;
@@ -246,13 +487,17 @@ a { color: inherit; text-decoration: none; }
   overflow-wrap: anywhere;
 }
 .remember-line strong {
-  color: var(--navy);
-  font-weight: 700;
+  display: block;
+  margin-bottom: 2px;
+  color: var(--gold);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
 }
 .student-tags {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 5px;
   margin-top: auto;
 }
@@ -266,102 +511,193 @@ a { color: inherit; text-decoration: none; }
   line-height: 1.3;
 }
 
-.loading-state { grid-column: 1 / -1; padding: 55px 20px; border: 1px dashed #dbe2ec; border-radius: 16px; background: #f9fafc; text-align: center; }
-.loading-icon { margin-bottom: 10px; color: #dca900; font-size: 31px; }
+.loading-state {
+  grid-column: 1 / -1;
+  padding: 55px 20px;
+  border: 1px dashed #dbe2ec;
+  border-radius: 18px;
+  background: #fff;
+  text-align: center;
+}
+.loading-icon { margin-bottom: 10px; color: var(--amber); font-size: 31px; }
 .loading-state strong { color: var(--navy); font: 800 16px Manrope, sans-serif; }
 .loading-state p { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
-.closing { max-width: 1420px; margin: 0 auto 70px; padding: 30px 35px; display: flex; align-items: center; gap: 22px; border: 1px solid #f2e7c9; border-radius: 18px; background: #fff9e9; }
-.closing-icon { width: 55px; height: 55px; flex: 0 0 55px; display: grid; place-items: center; border-radius: 15px; background: var(--yellow); font-size: 26px; }
-.closing h2 { margin: 6px 0; font: 800 22px Manrope, sans-serif; letter-spacing: -.6px; }
-.closing p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
-.footer { min-height: 90px; padding: 23px clamp(20px, 6vw, 88px); display: flex; align-items: center; gap: 22px; flex-wrap: wrap; border-top: 1px solid var(--line); }
+
+/* Closing & Footer */
+.closing-shell {
+  max-width: 1480px;
+  margin: 0 auto 64px;
+  padding: 0 clamp(16px, 4vw, 48px);
+}
+.closing {
+  padding: 28px 34px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border: 1px solid var(--cream-line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 35, 66, 0.04);
+}
+.closing-icon {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--yellow);
+  color: var(--navy);
+  font-size: 24px;
+}
+.closing h2 { margin: 5px 0; font: 800 21px Manrope, sans-serif; letter-spacing: -.6px; }
+.closing p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
+
+.footer {
+  background: #fff;
+  min-height: 84px;
+  padding: 22px clamp(20px, 6vw, 88px);
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+}
 .footer .logo { font-size: 21px; }
-.footer p { margin: 0; color: var(--muted); font-size: 11px; }
-.footer small { margin-left: auto; color: #98a2b1; font-size: 10px; }
+.footer p { margin: 0; color: var(--muted); font-size: 11.5px; }
+.footer small { margin-left: auto; color: #98a2b1; font-size: 10.5px; }
 
 @media (max-width: 1280px) {
   .students-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 1040px) {
   .students-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hero { grid-template-columns: 1fr; }
 }
 @media (max-width: 850px) {
-  .hero { padding-left: 6vw; padding-right: 6vw; }
-  .hero-art { transform: scale(.85); transform-origin: right center; margin-left: -25px; }
   .students-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .closing { margin-left: 24px; margin-right: 24px; }
 }
 @media (max-width: 600px) {
-  .topbar { height: 67px; padding: 0 17px; }
-  .logo { font-size: 22px; }
-  .back-link { font-size: 10px; }
-  .hero { min-height: auto; padding: 52px 22px 35px; }
-  .hero h1 { letter-spacing: -2px; }
-  .hero-inner > p { font-size: 13px; }
-  .hero-art { display: none; }
-  .students-section { padding: 53px 18px 58px; }
-  .section-heading { align-items: stretch; }
+  .topbar-wrap { top: 8px; }
+  .topbar { height: 58px; padding: 0 15px; border-radius: 12px; }
+  .logo { font-size: 20px; }
+  .back-link { font-size: 11px; padding: 6px 10px; }
+  .hero { padding: 28px 20px; border-radius: 20px; }
+  .directory-bar { padding: 18px 16px; }
   .directory-controls { width: 100%; }
-  .search-box { flex: 1 1 100%; }
-  .student-total { padding: 8px 10px; align-self: flex-start; }
-  .students-grid { grid-template-columns: 1fr; gap: 18px; }
-  .student-card { padding: 24px 18px 22px; }
-  .closing { margin: 0 18px 48px; padding: 22px; align-items: flex-start; gap: 14px; }
-  .closing-icon { width: 43px; height: 43px; flex-basis: 43px; font-size: 21px; }
+  .search-box { flex: 1 1 100%; min-width: 0; }
+  .students-grid { grid-template-columns: 1fr; gap: 16px; }
+  .closing { padding: 20px; align-items: flex-start; gap: 14px; }
+  .closing-icon { width: 42px; height: 42px; flex-basis: 42px; font-size: 20px; }
   .closing h2 { font-size: 18px; }
-  .footer { padding: 23px 18px; gap: 10px 17px; }
   .footer small { width: 100%; margin-left: 0; }
 }
 </style>
 </head>
 <body>
-<header class="topbar"><a class="logo" href="index.html"><span>Mac</span><span>&</span><span>Talk</span></a><a class="back-link" href="index.html">← Back to home</a></header>
+<div class="topbar-wrap">
+  <header class="topbar">
+    <a class="logo" href="index.html"><span>Mac</span><span>&</span><span>Talk</span></a>
+    <a class="back-link" href="index.html">← Back to home</a>
+  </header>
+</div>
+
 <main>
-<section class="hero"><div class="hero-inner"><div class="eyebrow">THE PEOPLE BEHIND THE VOICES</div><h1>Meet our <span>class.</span></h1><p>Different personalities, shared memories, and ideas worth listening to. Get to know the students in our class.</p><div class="class-label"><span>✦</span><strong id="className">All Sessions</strong></div></div><div class="hero-art" aria-hidden="true"><div class="art-orbit"></div><div class="art-orbit orbit-two"></div><div class="art-center">M</div><div class="float-tag tag-one">OUR CLASS</div><div class="float-tag tag-two">OUR STORIES</div></div></section>
-<section class="students-section">
-  <div class="section-heading">
-    <div>
-      <div class="eyebrow">THE CLASS DIRECTORY</div>
-      <h2>Say hello to <span>everyone.</span></h2>
-      <p>One class, many personalities. Meet the students who make it special.</p>
-    </div>
-
-    <div class="directory-controls">
-      <div class="search-box">
-        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="search" id="studentSearch" class="search-input" placeholder="Search name, role, or interest..." aria-label="Search students">
-        <button type="button" id="searchClear" class="search-clear" aria-label="Clear search">×</button>
+  <div class="hero-shell">
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="eyebrow">THE PEOPLE BEHIND THE VOICES</div>
+        <h1>Meet our <span>class.</span></h1>
+        <p>Different personalities, shared memories, and ideas worth listening to. Get to know the students in our class.</p>
+        <div class="hero-meta-row">
+          <div class="class-label"><span>✦</span><strong id="className">All Sessions</strong></div>
+        </div>
       </div>
 
-      <div class="session-filters" role="group" aria-label="Filter students by session">
-        <button type="button" class="filter-btn active" data-session="all">All</button>
-        <button type="button" class="filter-btn" data-session="math">Math</button>
-        <button type="button" class="filter-btn" data-session="science">Science</button>
+      <aside class="hero-panel" aria-label="Class overview">
+        <div class="panel-top">
+          <div class="panel-badge">M</div>
+          <span class="panel-pill">OUR CLASS • OUR STORIES</span>
+        </div>
+        <div class="panel-stats">
+          <div class="mini-stat">
+            <strong id="statAll">—</strong>
+            <span>Total</span>
+          </div>
+          <div class="mini-stat">
+            <strong id="statMath">—</strong>
+            <span>Math</span>
+          </div>
+          <div class="mini-stat">
+            <strong id="statScience">—</strong>
+            <span>Science</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <section class="students-section">
+    <div class="directory-bar">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">THE CLASS DIRECTORY</div>
+          <h2>Say hello to <span>everyone.</span></h2>
+          <p>One class, many personalities. Meet the students who make it special.</p>
+        </div>
+
+        <div class="directory-controls">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="studentSearch" class="search-input" placeholder="Search name, role, or interest..." aria-label="Search students">
+            <button type="button" id="searchClear" class="search-clear" aria-label="Clear search">×</button>
+          </div>
+
+          <div class="session-filters" role="group" aria-label="Filter students by session">
+            <button type="button" class="filter-btn active" data-session="all">All</button>
+            <button type="button" class="filter-btn" data-session="math">Math</button>
+            <button type="button" class="filter-btn" data-session="science">Science</button>
+          </div>
+        </div>
+
+        <div class="student-total">
+          <strong id="studentTotal">—</strong>
+          <span id="studentTotalLabel">students</span>
+        </div>
       </div>
     </div>
 
-    <div class="student-total">
-      <strong id="studentTotal">—</strong>
-      <span id="studentTotalLabel">students</span>
+    <div id="studentsGrid" class="students-grid">
+      <div class="loading-state">
+        <div class="loading-icon">✳</div>
+        <strong>Loading our class</strong>
+        <p>Please wait while we bring the student profiles together.</p>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div id="studentsGrid" class="students-grid">
-    <div class="loading-state">
-      <div class="loading-icon">✳</div>
-      <strong>Loading our class</strong>
-      <p>Please wait while we bring the student profiles together.</p>
-    </div>
+  <div class="closing-shell">
+    <section class="closing">
+      <div class="closing-icon">✳</div>
+      <div>
+        <div class="eyebrow">MAC&TALK COMMUNITY</div>
+        <h2>One class. Many stories.</h2>
+        <p>Different voices, shared memories, and a community that grows together.</p>
+      </div>
+    </section>
   </div>
-</section>
-<section class="closing"><div class="closing-icon">✳</div><div><div class="eyebrow">MAC&TALK COMMUNITY</div><h2>One class. Many stories.</h2><p>Different voices, shared memories, and a community that grows together.</p></div></section>
 </main>
-<footer class="footer"><a class="logo" href="index.html"><span>Mac</span><span>&</span><span>Talk</span></a><p>Made of voices, built together.</p><small>© Mac&Talk</small></footer>
+
+<footer class="footer">
+  <a class="logo" href="index.html"><span>Mac</span><span>&</span><span>Talk</span></a>
+  <p>Made of voices, built together.</p>
+  <small>© Mac&Talk</small>
+</footer>
+
 <script>
-// Configure with the same Supabase project as the management page.
 const SUPABASE_URL = "https://gprdmwjqgyrvqrgjkycc.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
 const TABLE_NAME = "our_class_student_profiles";
@@ -411,6 +747,12 @@ function matchesSearch(student, query) {
   return haystack.includes(query);
 }
 
+function updateSummaryStats() {
+  document.getElementById("statAll").textContent = allStudents.length;
+  document.getElementById("statMath").textContent = allStudents.filter(s => matchesSession(s, "math")).length;
+  document.getElementById("statScience").textContent = allStudents.filter(s => matchesSession(s, "science")).length;
+}
+
 function updateFilterUI(count) {
   document.querySelectorAll(".filter-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.session === activeSession);
@@ -456,25 +798,32 @@ function renderFilteredStudents() {
     const rememberedText = s.interest || "Bringing great energy and ideas to our class every day";
 
     return `<article class="student-card">
-      <div class="avatar-ring">
-        ${s.photo_url
-          ? `<img src="${esc(s.photo_url)}" alt="${esc(s.full_name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;photo-fallback&quot;>${esc(initials(s.full_name))}</div>'">`
-          : `<div class="photo-fallback">${esc(initials(s.full_name))}</div>`}
+      <div class="card-banner">
+        <span class="class-chip">${esc(s.class_name || "3ème Math")}</span>
       </div>
-      <h3 class="student-name">${esc(s.full_name)}</h3>
-      <div class="student-class">${esc(s.class_name || "3ème Math")}</div>
-      <p class="student-quote">${esc(quoteText)}</p>
-      <div class="remember-box">
-        <span class="student-role">${esc(s.role || "CLASS MEMBER")}</span>
-        <p class="remember-line"><strong>Remembered for:</strong> ${esc(rememberedText)}</p>
+      <div class="card-body">
+        <div class="avatar-row">
+          <div class="avatar-ring">
+            ${s.photo_url
+              ? `<img src="${esc(s.photo_url)}" alt="${esc(s.full_name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;photo-fallback&quot;>${esc(initials(s.full_name))}</div>'">`
+              : `<div class="photo-fallback">${esc(initials(s.full_name))}</div>`}
+          </div>
+          <span class="role-badge">${esc(s.role || "CLASS MEMBER")}</span>
+        </div>
+        <h3 class="student-name">${esc(s.full_name)}</h3>
+        <p class="student-quote">${esc(quoteText)}</p>
+        <div class="remember-box">
+          <p class="remember-line"><strong>Remembered for</strong>${esc(rememberedText)}</p>
+        </div>
+        ${tags.length ? `<div class="student-tags">${tags.map(t => `<span class="student-tag">${esc(t)}</span>`).join("")}</div>` : ""}
       </div>
-      ${tags.length ? `<div class="student-tags">${tags.map(t => `<span class="student-tag">${esc(t)}</span>`).join("")}</div>` : ""}
     </article>`;
   }).join("");
 }
 
 function renderClassStudents(students) {
   allStudents = Array.isArray(students) ? students : [];
+  updateSummaryStats();
   renderFilteredStudents();
 }
 
@@ -523,4 +872,5 @@ async function loadClassStudents() {
 window.renderClassStudents = renderClassStudents;
 loadClassStudents();
 </script>
-</body></html>
+</body>
+</html>
