@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Class Students | Mac&Talk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>*{box-sizing:border-box}:root{--navy:#10243e;--navy2:#1c3657;--yellow:#ffc629;--muted:#6e7c90;--line:#e5eaf1;--bg:#f5f7fb;--green:#18865a}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--navy);font-family:"DM Sans",Arial,sans-serif;-webkit-font-smoothing:antialiased}.topbar{height:76px;padding:0 clamp(20px,6vw,88px);display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #edf0f5}.brand{display:flex;align-items:center;gap:10px;font:800 24px Manrope,sans-serif;letter-spacing:-1px}.brand-mark{width:36px;height:36px;border-radius:11px;background:var(--navy);color:var(--yellow);display:grid;place-items:center}.amp{color:#dca900}.back-link{color:#657287;font-size:12px;font-weight:700;text-decoration:none}.page{max-width:1240px;margin:auto;padding:54px 28px}.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:30px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.8px;color:#a17a0b;margin:0 0 9px}.intro h1{font:800 clamp(36px,5vw,53px)/1.1 Manrope,sans-serif;letter-spacing:-2px;margin:0}.intro h1 span{color:#dca900}.sub{font-size:14px;line-height:1.8;color:var(--muted);max-width:570px;margin:12px 0 0}.class-chip{display:flex;align-items:center;gap:9px;padding:11px 16px;background:#fff;border:1px solid var(--line);border-radius:30px;font-size:12px;font-weight:800;white-space:nowrap}.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}.workspace{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.8fr);gap:22px;align-items:start}.form-card,.side-panel{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 25px #10243e08}.form-card{padding:29px}.card-heading,.side-title{display:flex;align-items:center;justify-content:space-between;gap:15px}.card-heading h2,.side-title h2{font:800 21px Manrope,sans-serif;margin:0}.step{font-size:9px;letter-spacing:1.3px;color:#9aa4b1;font-weight:800}.photo-field{display:flex;align-items:center;gap:17px;padding:16px;margin:25px 0;background:#f8f9fb;border:1px dashed #dbe2ec;border-radius:14px}.photo-preview{width:78px;height:78px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:#eaf0f7;color:#8b95a3;font-size:10px;font-weight:800}.photo-preview img{width:100%;height:100%;object-fit:cover}.photo-input{flex:1;min-width:0}.photo-input label,.field label{display:block;font-size:12px;font-weight:800;margin-bottom:8px}.photo-input input,.field input,.field textarea,.search-wrap input{width:100%;border:1px solid #e2e8f0;border-radius:9px;padding:12px 13px;font:500 13px "DM Sans",sans-serif;color:var(--navy);outline:none;background:#fff}.photo-input input:focus,.field input:focus,.field textarea:focus,.search-wrap input:focus{border-color:#d5a20b;box-shadow:0 0 0 3px #ffc62920}.photo-input small,.field small{display:block;font-size:10px;color:#98a2b1;margin-top:5px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 17px}.field{margin-bottom:17px}.field label b{color:#dca900}.field textarea{resize:vertical;line-height:1.6}.counter{text-align:right!important}.form-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}.btn{border:0;border-radius:9px;padding:13px 17px;font:800 12px "DM Sans",sans-serif;cursor:pointer}.btn-primary{background:var(--navy);color:#fff}.btn-primary span{color:var(--yellow);margin-left:12px;font-size:17px}.btn-primary:disabled{opacity:.6;cursor:wait}.btn-quiet{background:#f0f3f7;color:var(--navy2)}.hidden{display:none!important}.form-message{font-size:11px;color:var(--green)}.form-message.error{color:#c34242}.side-panel{padding:24px;position:sticky;top:20px}.side-title h2{font-size:19px}.count{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#fff5d6;color:#947000;font-size:12px;font-weight:800}.search-wrap{position:relative;margin:20px 0 12px}.search-wrap>span{position:absolute;left:12px;top:6px;font-size:22px;color:#9aa4b1}.search-wrap input{padding-left:37px;background:#f8f9fb}.students-list{max-height:520px;overflow:auto}.student-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #eff2f6}.mini-avatar{width:42px;height:42px;flex:none;border-radius:11px;background:#eaf0f7;display:grid;place-items:center;overflow:hidden;font-weight:800}.mini-avatar img{width:100%;height:100%;object-fit:cover}.student-info{flex:1;min-width:0}.student-info strong,.student-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.student-info strong{font-size:12px}.student-info small{font-size:10px;color:#8b96a6;margin-top:5px}.row-actions{display:flex;gap:5px}.icon-btn{width:29px;height:29px;border:0;border-radius:8px;background:#f1f3f6;color:var(--navy2);cursor:pointer;font-size:15px}.icon-btn:hover{background:#fff1c8}.delete-btn:hover{background:#fff0ef;color:#c34242}.empty-state{text-align:center;padding:40px 10px;color:#8e99a8}.empty-state>span{font-size:25px;color:#d5a51b}.empty-state p{font-size:12px;font-weight:800;color:var(--navy2);margin:10px 0 5px}.empty-state small{font-size:10px}.footnote{text-align:center;color:#98a2b1;font-size:10px;margin-top:22px}@media(max-width:850px){.workspace{grid-template-columns:1fr}.side-panel{position:static}.intro{align-items:flex-start;flex-direction:column}}@media(max-width:540px){.page{padding:35px 15px}.form-card,.side-panel{padding:19px}.field-grid{grid-template-columns:1fr}.topbar{height:66px;padding:0 17px}.brand{font-size:19px}.photo-field{align-items:flex-start}.form-actions{align-items:flex-start}.form-message{width:100%}}</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark">M</span><span>Mac<span class="amp">&</span>Talk</span></a>
+  <a class="back-link" href="class-student.html">View public page ↗</a>
+</header>
+<main class="page">
+<section class="intro"><div><p class="eyebrow">CLASS DIRECTORY</p><h1>Manage <span>students.</span></h1><p class="sub">Add each student’s photo and information. Saved profiles appear automatically on the public class page.</p></div><div class="class-chip"><span class="live-dot"></span><span id="classLabel">3ème Math</span></div></section>
+<section class="workspace">
+<form id="studentForm" class="form-card">
+  <div class="card-heading"><div><p class="eyebrow">STUDENT PROFILE</p><h2 id="formHeading">Add a student</h2></div><span class="step">01 / PROFILE</span></div>
+  <input type="hidden" id="studentId">
+  <div class="photo-field">
+    <div class="photo-preview" id="photoPreview"><span>PHOTO</span></div>
+    <div class="photo-input">
+      <label for="photoFile">Choose photo from your device</label>
+      <input id="photoFile" type="file" accept="image/*">
+      <small>Choose JPG, PNG or another image. Maximum size: 5 MB.</small>
+      <label for="photoUrl" style="margin-top:12px">Or use a photo URL</label>
+      <input id="photoUrl" type="url" placeholder="https://example.com/student-photo.jpg">
+    </div>
+  </div>
+  <div class="field-grid">
+    <div class="field"><label for="studentName">Full name <b>*</b></label><input id="studentName" required maxlength="80" placeholder="e.g. Amira Ben Ali"></div>
+    <div class="field"><label for="studentClass">Class <b>*</b></label><input id="studentClass" required maxlength="60" value="3ème Math" placeholder="e.g. 3ème Math"></div>
+    <div class="field"><label for="studentRole">Role / tagline</label><input id="studentRole" maxlength="80" placeholder="e.g. Class representative"></div>
+    <div class="field"><label for="studentInterest">Interest / favourite subject</label><input id="studentInterest" maxlength="100" placeholder="e.g. Mathematics · Tennis"></div>
+  </div>
+  <div class="field"><label for="studentBio">Short bio</label><textarea id="studentBio" rows="4" maxlength="350" placeholder="Write a few lines about this student..."></textarea><small class="counter"><span id="bioCount">0</span>/350</small></div>
+  <div class="form-actions"><button class="btn btn-primary" id="saveBtn" type="submit">Save student <span>→</span></button><button class="btn btn-quiet hidden" id="cancelEdit" type="button">Cancel edit</button><span class="form-message" id="formMessage" role="status"></span></div>
+</form>
+<aside class="side-panel"><div class="side-title"><div><p class="eyebrow">DIRECTORY</p><h2>Saved students</h2></div><span class="count" id="studentCount">0</span></div><div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Find a student..."></div><div id="studentsList" class="students-list"><div class="empty-state"><span>✦</span><p>No students added yet.</p><small>Your saved profiles will appear here.</small></div></div></aside>
+</section>
+<p class="footnote">One page to add, update and remove student profiles. The public page displays the same saved directory.</p>
+</main>
+<script>
+// 1) Paste your Supabase project URL and anon/public key here.
+    const SUPABASE_URL = "https://gprdmwjqgyrvqrgjkycc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
+    const TABLE_NAME = "our_class_student_profiles";
+    // Change this to the exact name of your Supabase Storage bucket if needed.
+    const PHOTO_BUCKET = "student-photos";
+    let selectedPhotoFile = null;
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const form = document.getElementById("studentForm");
+    const $ = (id) => document.getElementById(id);
+    let students = [];
+    const pageParams = new URLSearchParams(location.search);
+    const selectedClass = pageParams.get("class") || pageParams.get("class_name") || "3ème Math";
+    $("classLabel").textContent = selectedClass;
+    $("studentClass").value = selectedClass;
+
+    const esc = (value = "") => String(value).replace(/[&<>"']/g, ch => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[ch]));
+
+    function showMessage(message, error = false) {
+      $("formMessage").textContent = message;
+      $("formMessage").className = "form-message" + (error ? " error" : " success");
+    }
+
+    function resetForm() {
+      form.reset();
+      $("studentId").value = "";
+      $("studentClass").value = selectedClass;
+      $("formHeading").textContent = "Add a student";
+      $("saveBtn").innerHTML = 'Save student <span>→</span>';
+      $("cancelEdit").classList.add("hidden");
+      $("photoPreview").innerHTML = "<span>PHOTO</span>";
+      $("bioCount").textContent = "0";
+    }
+
+    function previewPhoto(url) {
+      $("photoPreview").innerHTML = url
+        ? `<img src="${esc(url)}" alt="Student photo preview" onerror="this.parentElement.innerHTML='<span>PHOTO</span>'">`
+        : "<span>PHOTO</span>";
+    }
+
+    function renderList() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const filtered = students.filter(s =>
+        [s.full_name, s.class_name, s.interest, s.role].join(" ").toLowerCase().includes(q)
+      );
+      $("studentCount").textContent = students.length;
+      $("studentsList").innerHTML = filtered.length ? filtered.map(s => `
+        <article class="student-row">
+          <div class="mini-avatar">${s.photo_url ? `<img src="${esc(s.photo_url)}" alt="">` : esc((s.full_name || "?").slice(0,1).toUpperCase())}</div>
+          <div class="student-info"><strong>${esc(s.full_name)}</strong><small>${esc(s.class_name)}${s.interest ? " · " + esc(s.interest) : ""}</small></div>
+          <div class="row-actions">
+            <button type="button" class="icon-btn edit-btn" data-id="${esc(s.id)}" aria-label="Edit ${esc(s.full_name)}" title="Edit">✎</button>
+            <button type="button" class="icon-btn delete-btn" data-id="${esc(s.id)}" aria-label="Delete ${esc(s.full_name)}" title="Delete">×</button>
+          </div>
+        </article>`).join("") : `<div class="empty-state"><span>✦</span><p>${q ? "No matching students." : "No students added yet."}</p><small>${q ? "Try another name." : "Your saved profiles will appear here."}</small></div>`;
+    }
+
+    async function loadStudents() {
+      showMessage("Loading directory…");
+      const { data, error } = await db.from(TABLE_NAME).select("*").eq("class_name", selectedClass).order("created_at", { ascending: true });
+      if (error) {
+        showMessage("Could not load students. Check your Supabase setup and table permissions.", true);
+        console.error(error);
+        return;
+      }
+      students = data || [];
+      renderList();
+      showMessage("Directory loaded.");
+    }
+
+    function editStudent(id) {
+      const s = students.find(item => String(item.id) === String(id));
+      if (!s) return;
+      $("studentId").value = s.id;
+      $("studentName").value = s.full_name || "";
+      $("studentClass").value = s.class_name || "";
+      $("studentRole").value = s.role || "";
+      $("studentInterest").value = s.interest || "";
+      $("studentBio").value = s.bio || "";
+      $("photoUrl").value = s.photo_url || "";
+      $("photoFile").value = "";
+      selectedPhotoFile = null;
+      $("bioCount").textContent = ($("studentBio").value || "").length;
+      previewPhoto(s.photo_url || "");
+      $("formHeading").textContent = "Edit student";
+      $("saveBtn").innerHTML = 'Update student <span>→</span>';
+      $("cancelEdit").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function uploadStudentPhoto(file) {
+      if (!file) return null;
+      if (!file.type.startsWith("image/")) throw new Error("Please choose an image file.");
+      if (file.size > 5 * 1024 * 1024) throw new Error("The photo must be 5 MB or smaller.");
+
+      const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      const filePath = `${selectedClass.replace(/[^a-z0-9_-]/gi, "_")}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await db.storage
+        .from(PHOTO_BUCKET)
+        .upload(filePath, file, { upsert: true, contentType: file.type });
+
+      if (uploadError) throw uploadError;
+      const { data } = db.storage.from(PHOTO_BUCKET).getPublicUrl(filePath);
+      return data.publicUrl;
+    }
+
+    $("photoFile").addEventListener("change", event => {
+      selectedPhotoFile = event.target.files && event.target.files[0] ? event.target.files[0] : null;
+      if (selectedPhotoFile) {
+        $("photoUrl").value = "";
+        const localPreview = URL.createObjectURL(selectedPhotoFile);
+        $("photoPreview").innerHTML = `<img src="${localPreview}" alt="Selected student photo">`;
+      }
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const id = $("studentId").value;
+      $("saveBtn").disabled = true;
+      showMessage(selectedPhotoFile ? "Uploading photo and saving…" : "Saving…");
+
+      let photoUrl = $("photoUrl").value.trim() || null;
+      try {
+        if (selectedPhotoFile) {
+          photoUrl = await uploadStudentPhoto(selectedPhotoFile);
+        }
+      } catch (uploadError) {
+        $("saveBtn").disabled = false;
+        console.error(uploadError);
+        showMessage(uploadError.message || "Photo upload failed. Check your Storage bucket and permissions.", true);
+        return;
+      }
+
+      const payload = {
+        full_name: $("studentName").value.trim(),
+        class_name: $("studentClass").value.trim(),
+        role: $("studentRole").value.trim(),
+        interest: $("studentInterest").value.trim(),
+        bio: $("studentBio").value.trim(),
+        photo_url: photoUrl
+      };
+      try {
+        const result = id
+          ? await db.from(TABLE_NAME).update(payload).eq("id", id)
+          : await db.from(TABLE_NAME).insert(payload);
+
+        if (result.error) {
+          console.error(result.error);
+          showMessage("Save failed. Check your sign-in and Supabase table permissions.", true);
+          return;
+        }
+
+        resetForm();
+        showMessage(id ? "Student updated successfully." : "Student saved successfully.");
+        await loadStudents();
+      } catch (saveError) {
+        console.error(saveError);
+        showMessage(saveError.message || "An unexpected error occurred while saving.", true);
+      } finally {
+        $("saveBtn").disabled = false;
+      }
+    });
+
+    $("studentsList").addEventListener("click", async (event) => {
+      const edit = event.target.closest(".edit-btn");
+      const del = event.target.closest(".delete-btn");
+      if (edit) editStudent(edit.dataset.id);
+      if (del) {
+        const student = students.find(s => String(s.id) === del.dataset.id);
+        if (!student || !confirm(`Delete ${student.full_name}? This cannot be undone.`)) return;
+        const { error } = await db.from(TABLE_NAME).delete().eq("id", del.dataset.id);
+        if (error) { showMessage("Delete failed. Check your permissions.", true); console.error(error); return; }
+        showMessage("Student deleted.");
+        await loadStudents();
+      }
+    });
+
+    $("photoUrl").addEventListener("input", e => { if (e.target.value.trim()) { selectedPhotoFile = null; $("photoFile").value = ""; } previewPhoto(e.target.value.trim()); });
+    $("studentBio").addEventListener("input", e => $("bioCount").textContent = e.target.value.length);
+    $("searchInput").addEventListener("input", renderList);
+    $("cancelEdit").addEventListener("click", resetForm);
+
+    if (SUPABASE_ANON_KEY === "PASTE_YOUR_SUPABASE_ANON_KEY_HERE") {
+      showMessage("Add your Supabase anon/public key in this file to connect the page.", true);
+    } else {
+      loadStudents();
+    }
+</script>
+</body></html>
