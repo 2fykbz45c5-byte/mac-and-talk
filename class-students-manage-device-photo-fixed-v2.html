@@ -55,10 +55,7 @@
     const form = document.getElementById("studentForm");
     const $ = (id) => document.getElementById(id);
     let students = [];
-    const pageParams = new URLSearchParams(location.search);
-    const selectedClass = pageParams.get("class") || pageParams.get("class_name") || "3ème Math";
-    $("classLabel").textContent = selectedClass;
-    $("studentClass").value = selectedClass;
+    const pageParams = new URLSearchParams(location.search);\n    const selectedClass = pageParams.get("class") || pageParams.get("class_name") || "3ème Math";\n    $("classLabel").textContent = selectedClass;\n    $("studentClass").value = selectedClass;
 
     const esc = (value = "") => String(value).replace(/[&<>"']/g, ch => ({
       "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
