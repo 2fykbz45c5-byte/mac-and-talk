@@ -46,7 +46,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-
 /* Compact, clickable overview cards */
 .queue .summary-card{min-height:220px;display:flex;flex-direction:column;cursor:pointer;padding:17px;gap:10px;text-align:left;color:var(--navy);width:100%;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);white-space:normal}
 .summary-card:hover{border-color:var(--gold);box-shadow:0 12px 28px #10243e12;transform:translateY(-2px)}
-.summary-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.summary-top{display:flex;align-items:center;justify-content:space-between;gap:8px}\n.summary-cover-wrap{display:block;width:58px;height:58px;flex:0 0 58px}.summary-cover{display:block;width:58px;height:58px;object-fit:cover;border-radius:11px;background:#edf1f7}.summary-cover-wrap .summary-icon{width:58px;height:58px}
 .summary-icon{width:42px;height:42px;display:grid;place-items:center;flex-shrink:0;border-radius:12px;background:#fff3cf;font-size:21px}
 .summary-card h3{font-size:16px;line-height:1.35;margin:2px 0;overflow-wrap:anywhere}
 .summary-desc{font-size:12px;line-height:1.55;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -440,7 +440,12 @@ function episodeCard(row) {
   const card = document.createElement("button"); card.type = "button"; card.className = "summary-card";
   const state = row.published ? "approved" : (row.approval_status || "pending");
   const kind = row.episode_type === "live_replay" ? "Prerecorded live" : "Podcast";
-  card.innerHTML = `<div class="summary-top"><span class="summary-icon">🎙️</span>${pill(state)}</div><div class="eyebrow">${esc(kind)}</div><h3>${esc(row.title || "Untitled submission")}</h3><div class="summary-desc">${esc(row.description || "No description provided.")}</div><div class="summary-meta">By ${esc(row.host_name || "Mac&Talk member")} · ${esc(date(row.submitted_at || row.created_at))}</div><div class="summary-open">Open details & manage →</div>`;
+  const coverMarkup = row.cover_image_url
+    ? `<img class="summary-cover" src="${esc(row.cover_image_url)}" alt="Podcast cover" loading="lazy">`
+    : `<span class="summary-icon">🎙️</span>`;
+  card.innerHTML = `<div class="summary-top"><span class="summary-cover-wrap">${coverMarkup}</span>${pill(state)}</div><div class="eyebrow">${esc(kind)}</div><h3>${esc(row.title || "Untitled submission")}</h3><div class="summary-desc">${esc(row.description || "No description provided.")}</div><div class="summary-meta">By ${esc(row.host_name || "Mac&Talk member")} · ${esc(date(row.submitted_at || row.created_at))}</div><div class="summary-open">Open details & manage →</div>`;
+  const summaryCover = card.querySelector(".summary-cover");
+  if (summaryCover) summaryCover.onerror = () => summaryCover.replaceWith(Object.assign(document.createElement("span"), {className:"summary-icon", textContent:"🎙️"}));
   card.addEventListener("click", () => openDetailModal(row.title || "Podcast submission", episodeDetail(row)));
   return card;
 }
