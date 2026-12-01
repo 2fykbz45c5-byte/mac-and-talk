@@ -2444,7 +2444,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
             return ["Pending Admin Approval", "pending"];
           }
 
+          let mySubmissionsLoadToken = 0;
           async function loadMySubmissions() {
+            const loadToken = ++mySubmissionsLoadToken;
             const list = $("mySubmissionsList");
             if (!list || !currentUser) return;
             list.replaceChildren();
@@ -2457,10 +2459,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                 .select("id,title,description,episode_type,published,created_at")
                 .eq("host_user_id", currentUser.id).order("created_at", { ascending: false }).limit(50));
             }
+            if (loadToken !== mySubmissionsLoadToken) return;
             if (error) {
               const empty = document.createElement("div"); empty.className = "empty-state";
               empty.textContent = "Could not load submission statuses. Check the podcast_episodes table and its user SELECT policy."; list.append(empty); return;
             }
+            // Deduplicate by database ID before rendering, even if the query returns repeated rows.
+            data = [...new Map((data || []).map(row => [row.id, row])).values()];
             if (!data?.length) {
               const empty = document.createElement("div"); empty.className = "empty-state";
               empty.textContent = "You have not submitted a podcast yet. Record your audio and submit it for admin approval."; list.append(empty); return;
@@ -2554,7 +2559,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
             if (!currentUser || !row?.id) return;
             if (!confirm(`Delete your support request “${row.subject || "Support request"}”? This cannot be undone.`)) return;
             const { error } = await supabase.from("podcast_support_requests")
-              .delete().eq("id", row.id).eq("user_id", currentUser.id);
+              .delete().eq("id", row.id).eq("user_id", currentUser.id).eq("mode", "solo_recording");
             if (error) {
               console.error("Delete podcast support request error:", error);
               alert("Could not delete this request. Check that your Supabase DELETE policy allows users to delete only their own support requests.");
@@ -3023,7 +3028,7 @@ async function loadMyLiveSessions() {
              if (activeSoloSessionId) {
                const { error: sessionStatusError } = await supabase.from("solo_recording_sessions")
                  .update({ status: "submitted", updated_at: new Date().toISOString() })
-                 .eq("id", activeSoloSessionId).eq("user_id", currentUser.id);
+                 .eq("id", activeSoloSessionId).eq("user_id", currentUser.id).eq("mode", "solo_recording");
                if (sessionStatusError) console.warn("Podcast submitted, but solo session status was not updated:", sessionStatusError);
              }
              podcastBlob=null; podcastChunks=[]; $("recordPreview").hidden=true; $("podcastForm").reset();
@@ -3298,16 +3303,20 @@ async function loadMacTalkMemberId(user) {
           editingSoloSessionId = null;
         }
 
+        let soloSessionsLoadToken = 0;
         async function loadSoloSessions() {
+          const loadToken = ++soloSessionsLoadToken;
           const list = $("soloSessionsList");
           if (!list || !currentUser) return;
           list.replaceChildren();
-          const { data, error } = await supabase
+          let { data, error } = await supabase
             .from("solo_recording_sessions")
             .select("id,user_id,title,topic,host_name,description,mode,status,created_at,updated_at")
             .eq("user_id", currentUser.id)
+            .eq("mode", "solo_recording")
             .order("created_at", { ascending: false });
 
+          if (loadToken !== soloSessionsLoadToken) return;
           if (error) {
             console.error("Could not load solo recording sessions:", error);
             const empty = document.createElement("div");
@@ -3317,6 +3326,9 @@ async function loadMacTalkMemberId(user) {
             setSoloMessage(error.message || "Could not load solo sessions.", true);
             return;
           }
+
+          // Deduplicate by database ID before building session cards and support options.
+          data = [...new Map((data || []).map(row => [row.id, row])).values()];
 
           const supportSessionSelect = $("podcastHelpSession");
           if (supportSessionSelect) {
@@ -3417,7 +3429,7 @@ async function loadMacTalkMemberId(user) {
             let result;
             if (editingSoloSessionId) {
               result = await supabase.from("solo_recording_sessions")
-                .update(payload).eq("id", editingSoloSessionId).eq("user_id", currentUser.id).select("id").single();
+                .update(payload).eq("id", editingSoloSessionId).eq("user_id", currentUser.id).eq("mode", "solo_recording").select("id").single();
             } else {
               result = await supabase.from("solo_recording_sessions")
                 .insert({...payload, status:"saved"}).select("id").single();
@@ -3439,7 +3451,7 @@ async function loadMacTalkMemberId(user) {
           if (!currentUser || !row?.id) return;
           if (!confirm(`Delete “${row.title || "Untitled solo session"}”? This cannot be undone.`)) return;
           const { error } = await supabase.from("solo_recording_sessions")
-            .delete().eq("id", row.id).eq("user_id", currentUser.id);
+            .delete().eq("id", row.id).eq("user_id", currentUser.id).eq("mode", "solo_recording");
           if (error) {
             console.error("Delete solo session error:", error);
             setSoloMessage(error.message || "Could not delete this session.", true);
@@ -3463,7 +3475,7 @@ async function loadMacTalkMemberId(user) {
           setStudioStatus("recordStatus", `Ready to record: ${row.title}. Your microphone will only be requested when you press Start Recording.`);
           const { error } = await supabase.from("solo_recording_sessions")
             .update({status:"in_progress", updated_at:new Date().toISOString()})
-            .eq("id", row.id).eq("user_id", currentUser.id);
+            .eq("id", row.id).eq("user_id", currentUser.id).eq("mode", "solo_recording");
           if (error) console.warn("Could not update solo session status:", error);
           await loadSoloSessions();
         }
