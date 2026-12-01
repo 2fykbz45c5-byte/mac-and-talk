@@ -1962,6 +1962,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
       let currentUser = null;
       let noticeTimeout = null;
       let sessionRequest = 0;
+      // Prevent overlapping draft refreshes from appending the same cards more than once.
+      let soloSessionsLoadRequest = 0;
+      let mySubmissionsLoadRequest = 0;
       let signingOut = false;
       let loadedLiveSessions = [];
       let assignedSessionIds = new Set();
@@ -2419,7 +2422,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
            if (!grid) return;
            grid.replaceChildren();
            const { data, error } = await supabase.from("podcast_episodes")
-             .select("id,title,description,audio_path,audio_url,host_name,created_at,episode_type")
+             .select("id,title,description,audio_path,audio_url,cover_image_url,host_name,created_at,episode_type")
              .eq("published", true).order("created_at", { ascending: false }).limit(100);
            if (error) {
              console.error("Podcast library error:", error);
@@ -2432,6 +2435,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
            }
            for (const episode of data) {
              const card = document.createElement("article"); card.className = "podcast-card";
+             if (episode.cover_image_url) {
+               const cover = document.createElement("img");
+               cover.src = episode.cover_image_url;
+               cover.alt = "Cover for " + (episode.title || "podcast");
+               cover.loading = "lazy";
+               cover.style.cssText = "display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-bottom:13px;background:#eef1f6";
+               cover.onerror = () => { cover.remove(); };
+               card.append(cover);
+             }
              const title = document.createElement("h3"); title.textContent = (episode.episode_type === "live_replay" ? "🔴 Live replay · " : "🎧 Podcast · ") + (episode.title || "Untitled podcast");
              const desc = document.createElement("p"); desc.textContent = episode.description || "No description provided.";
              const audio = document.createElement("audio"); audio.controls = true; audio.preload = "none";
@@ -2469,7 +2481,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
           async function loadMySubmissions() {
             const list = $("mySubmissionsList");
             if (!list || !currentUser) return;
-            list.replaceChildren();
+
+            // Prevent overlapping refreshes from rendering the same submission cards twice.
+            const requestId = ++mySubmissionsLoadRequest;
+
             let data, error;
             ({ data, error } = await supabase.from("podcast_episodes")
               .select("id,title,description,episode_type,published,created_at,approval_status,admin_note,submitted_at")
@@ -2479,6 +2494,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                 .select("id,title,description,episode_type,published,created_at")
                 .eq("host_user_id", currentUser.id).order("created_at", { ascending: false }).limit(50));
             }
+
+            // Ignore stale responses when a newer refresh has already started.
+            if (requestId !== mySubmissionsLoadRequest) return;
+
+            // Clear only after the latest request completes, then render once.
+            list.replaceChildren();
+
             if (error) {
               const empty = document.createElement("div"); empty.className = "empty-state";
               empty.textContent = "Could not load submission statuses. Check the podcast_episodes table and its user SELECT policy."; list.append(empty); return;
@@ -2984,6 +3006,7 @@ async function loadMyLiveSessions() {
            finally{btn.disabled=false;btn.textContent="Apply trim";}
          }
          let podcastCoverPreviewUrl = null;
+         let activeSoloSessionCoverUrl = null;
          const podcastCoverInput = $("podcastCoverFile");
          podcastCoverInput?.addEventListener("change", () => {
            const file = podcastCoverInput.files?.[0];
@@ -3003,6 +3026,7 @@ async function loadMyLiveSessions() {
          $("removePodcastCoverBtn")?.addEventListener("click", () => {
            if (podcastCoverPreviewUrl) URL.revokeObjectURL(podcastCoverPreviewUrl);
            podcastCoverPreviewUrl = null;
+           activeSoloSessionCoverUrl = null;
            podcastCoverInput.value = "";
            $("podcastCoverPreview").removeAttribute("src");
            $("podcastCoverPreviewWrap").hidden = true;
@@ -3032,7 +3056,7 @@ async function loadMyLiveSessions() {
              if (uploadError) throw new Error("Audio upload failed: "+uploadError.message+". Check the podcasts storage bucket and policies.");
              const name=currentUser.user_metadata?.full_name || currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Mac&Talk member";
              const hosts = safeText($("podcastHosts").value).trim() || name;
-             let coverImageUrl = null;
+             let coverImageUrl = activeSoloSessionCoverUrl || null;
              const coverFile = podcastCoverInput?.files?.[0];
              if (coverFile) {
                const coverExt = ({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[coverFile.type];
@@ -3057,6 +3081,7 @@ async function loadMyLiveSessions() {
                if (sessionStatusError) console.warn("Podcast submitted, but podcast draft status was not updated:", sessionStatusError);
              }
              podcastBlob=null; podcastChunks=[]; $("recordPreview").hidden=true; $("podcastForm").reset();
+             activeSoloSessionCoverUrl = null;
              if ($("savedPodcastFileInfo")) $("savedPodcastFileInfo").hidden = true;
              if (savedPodcastAudioUrl) { URL.revokeObjectURL(savedPodcastAudioUrl); savedPodcastAudioUrl = null; }
              if (podcastCoverPreviewUrl) { URL.revokeObjectURL(podcastCoverPreviewUrl); podcastCoverPreviewUrl = null; }
@@ -3479,13 +3504,23 @@ async function loadMacTalkMemberId(user) {
         async function loadSoloSessions() {
           const list = $("soloSessionsList");
           if (!list || !currentUser) return;
-          list.replaceChildren();
+
+          // Every refresh gets an ID. If another refresh starts before this one
+          // finishes, only the newest request is allowed to update the cards.
+          const requestId = ++soloSessionsLoadRequest;
+
           const { data, error } = await supabase
             .from("solo_recording_sessions")
             .select("id,user_id,title,topic,host_name,description,cover_image_url,mode,status,created_at,updated_at")
             .eq("user_id", currentUser.id)
             .eq("mode", "upload_podcast")
             .order("created_at", { ascending: false });
+
+          // Ignore older overlapping requests so they cannot append duplicate cards.
+          if (requestId !== soloSessionsLoadRequest) return;
+
+          // Clear once, after the latest request has completed.
+          list.replaceChildren();
 
           if (error) {
             console.error("Could not load uploaded podcast details:", error);
@@ -3654,9 +3689,25 @@ async function loadMacTalkMemberId(user) {
         async function startSoloSession(row) {
           if (!row) return;
           activeSoloSessionId = row.id;
+          activeSoloSessionCoverUrl = row.cover_image_url || null;
           $("podcastTitle").value = row.title || "";
           $("podcastHosts").value = row.host_name || "";
           $("podcastDescription").value = [row.topic ? "Topic: " + row.topic : "", row.description || ""].filter(Boolean).join("\n\n");
+
+          // Restore the cover saved with this draft. A newly selected file can still replace it.
+          if (podcastCoverPreviewUrl) {
+            URL.revokeObjectURL(podcastCoverPreviewUrl);
+            podcastCoverPreviewUrl = null;
+          }
+          podcastCoverInput.value = "";
+          if (activeSoloSessionCoverUrl) {
+            $("podcastCoverPreview").src = activeSoloSessionCoverUrl;
+            $("podcastCoverPreviewWrap").hidden = false;
+          } else {
+            $("podcastCoverPreview").removeAttribute("src");
+            $("podcastCoverPreviewWrap").hidden = true;
+          }
+
           const recorderCard = $("podcastRecorderCard");
           if (recorderCard) recorderCard.hidden = false;
           const grid = document.querySelector("#studioPage .studio-grid");
