@@ -1486,7 +1486,7 @@ a:focus-visible {
     <button type="button" class="mode-option" data-mode="live" aria-pressed="false"><span class="mode-emoji">🔴</span><span class="mode-option-title">Live Audio Session</span><span class="mode-option-desc">Broadcast in real time to listeners.</span><span class="mode-select-mark">✓</span></button>
     <button type="button" class="mode-option" data-mode="join" aria-pressed="false"><span class="mode-emoji">📅</span><span class="mode-option-title">Join an Admin-Created Live</span><span class="mode-option-desc">Find a session assigned to you and join when available.</span><span class="mode-select-mark">✓</span></button>
     <button type="button" class="mode-option" data-mode="replay" aria-pressed="false"><span class="mode-emoji">▶️</span><span class="mode-option-title">Prerecorded Live</span><span class="mode-option-desc">Record first, then publish the finished audio in public Lives.</span><span class="mode-select-mark">✓</span></button>
-          <button type="button" class="mode-option" data-mode="replay" aria-pressed="false"><span class="mode-emoji">▶️</span><span class="mode-option-title">Prerecorded Live</span><span class="mode-option-desc">Record first, then publish the finished audio in public Lives.</span><span class="mode-select-mark">✓</span></button>
+          <button type="button" class="mode-option" data-mode="upload" aria-pressed="false"><span class="mode-emoji">📤</span><span class="mode-option-title">Upload a Saved Podcast</span><span class="mode-option-desc">Choose an audio podcast already saved on your device and upload it to Mac&amp;Talk.</span><span class="mode-select-mark">✓</span></button>
 
   </div>
   <div class="mode-picker-footer"><p id="modeSelectedSummary">Selected: Solo Recording</p><button type="button" class="studio-btn yellow" id="continueModeBtn">Continue with selected mode →</button></div>
@@ -3079,7 +3079,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   friend:{title:'Recording with a Friend',description:'Plan a session with a co-host and open your assigned recording workspace.',show:['friend','assigned','live'],summary:'Coordinate with your co-host.'},
   live:{title:'Live Audio Session',description:'Prepare your title, check your microphone, and broadcast in real time.',show:['live'],summary:'Broadcast live to listeners.'},
   join:{title:'Join an Admin-Created Live',description:'Review sessions assigned to you and join when the host is ready.',show:['assigned'],summary:'Find and join an assigned session.'},
-  replay:{title:'Prerecorded Live',description:'Record first, preview your audio, then publish it to the public Lives area.',show:['podcast'],summary:'Publish a prerecorded live replay.'}
+  replay:{title:'Prerecorded Live',description:'Record first, preview your audio, then publish it to the public Lives area.',show:['podcast'],summary:'Publish a prerecorded live replay.'},
+  upload:{title:'Upload a Saved Podcast',description:'Choose an audio podcast already saved on your device and upload it to Mac&Talk.',show:[],summary:'Upload an existing audio file.'}
  };
  let selected='solo';
  const options=[...picker.querySelectorAll('[data-mode]')];
@@ -3128,7 +3129,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   }
   workflow.scrollIntoView({behavior:'smooth',block:'start'});
  }
- const modePages={solo:'solo-recording.html',friend:'recording-with-a-friend.html',live:'live-audio-session.html',join:'join-admin-created-live.html',replay:'prerecorded-live.html'};
+ const modePages={solo:'solo-recording.html',friend:'recording-with-a-friend.html',live:'live-audio-session.html',join:'join-admin-created-live.html',replay:'prerecorded-live.html',upload:'upload-podcast.html'};
  // Choosing a card only selects it. Navigation happens exclusively on Continue.
  options.forEach(b=>b.addEventListener('click',()=>selectMode(b.dataset.mode)));
  document.getElementById('continueModeBtn').addEventListener('click',()=>{
