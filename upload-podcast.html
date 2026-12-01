@@ -1503,9 +1503,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   @media(max-width:600px) { .podcast-support-modal .help-panel { padding:17px; } .podcast-support-modal .approval-panel-head { flex-wrap:wrap; } }
 </style>
 
+
+<style id="podcast-upload-only-interface">
+  #studioPage .mode-picker, #studioPage .active-mode-bar,
+  #studioPage .friend-invite-panel, #studioPage .friend-live-card,
+  #studioPage #assignedSessionsPanel, #studioPage .studio-grid > article:not(#podcastRecorderCard) { display:none !important; }
+  #studioPage #modeWorkflow { display:block !important; }
+  #studioPage .studio-grid { display:block !important; }
+  #studioPage #podcastRecorderCard[hidden] { display:none !important; }
+</style>
+
 </head>
 
-<body data-creator-mode="solo">
+<body>
   <div class="loading-screen" id="loadingScreen">
     <div>
         <strong>Mac&Talk</strong>
@@ -1545,7 +1555,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                             aria-label="Toggle navigation">☰</button>
 
                     <div>
-                        <h2 id="pageTitle">Dashboard</h2>
+                        <h2 id="pageTitle">Podcasts</h2>
                         <p id="currentDate">Go live or create an episode</p>
                     </div>
                 </div>
@@ -1659,20 +1669,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
                 <!-- CREATOR STUDIO -->
                 <section class="page-panel active" id="studioPage">
-                    <div class="studio-intro"><h2>🎙️ Creator Studio</h2><p>Record your own podcast, submit prerecorded audio for review, track admin approval, and contact the admin about podcast submissions. Live sessions are managed separately.</p></div>
-<div class="mode-picker" id="modePicker">
-  <div class="mode-picker-heading"><span class="mode-step">STEP 1 · CHOOSE YOUR MODE</span><h2>What would you like to do today?</h2><p>Select a mode before opening the recording or live controls.</p></div>
-  <div class="mode-options" role="radiogroup" aria-label="Choose Creator Studio mode">
-    <button type="button" class="mode-option selected" data-mode="solo" aria-pressed="true"><span class="mode-emoji">🎙️</span><span class="mode-option-title">Solo Recording</span><span class="mode-option-desc">Record your voice and publish it as a podcast.</span><span class="mode-select-mark">✓</span></button>
-    <button type="button" class="mode-option" data-mode="friend" aria-pressed="false"><span class="mode-emoji">👥</span><span class="mode-option-title">Recording with a Friend</span><span class="mode-option-desc">Use an admin-assigned session to record together.</span><span class="mode-select-mark">✓</span></button>
-    <button type="button" class="mode-option" data-mode="live" aria-pressed="false"><span class="mode-emoji">🔴</span><span class="mode-option-title">Live Audio Session</span><span class="mode-option-desc">Broadcast in real time to listeners.</span><span class="mode-select-mark">✓</span></button>
-    <button type="button" class="mode-option" data-mode="join" aria-pressed="false"><span class="mode-emoji">📅</span><span class="mode-option-title">Join an Admin-Created Live</span><span class="mode-option-desc">Find a session assigned to you and join when available.</span><span class="mode-select-mark">✓</span></button>
-    <button type="button" class="mode-option" data-mode="replay" aria-pressed="false"><span class="mode-emoji">▶️</span><span class="mode-option-title">Prerecorded Live</span><span class="mode-option-desc">Record first, then publish the finished audio in public Lives.</span><span class="mode-select-mark">✓</span></button>
-  </div>
-  <div class="mode-picker-footer"><p id="modeSelectedSummary">Selected: Solo Recording</p><button type="button" class="studio-btn yellow" id="continueModeBtn">Continue with selected mode →</button></div>
-</div>
-<div id="modeWorkflow" hidden>
-  <div class="active-mode-bar"><div><span class="mode-step">STEP 2 · YOUR WORKSPACE</span><h3 id="activeModeTitle">Solo Recording</h3><p id="activeModeDescription">Record and review your audio before publishing.</p></div><button type="button" class="join-btn" id="changeModeBtn">← Change mode</button></div>
+                    <div class="studio-intro"><h2>🎙️ Creator Studio</h2><p>Upload an audio file or a video and we will use only its sound. Add your podcast details, then submit it for admin approval before it becomes public.</p></div>
+<div id="modeWorkflow">
+  
 
                     <section class="friend-invite-panel" id="friendInvitePanel" data-mode-section="friend" aria-labelledby="friendInviteHeading">
                       <h3 id="friendInviteHeading">👥 Invite a friend & plan a live</h3>
@@ -1711,18 +1710,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                     <section class="solo-sessions-panel" id="soloSessionsPanel" aria-labelledby="soloSessionsHeading">
                       <div class="solo-sessions-heading">
                         <div>
-                          <span class="solo-eyebrow">SOLO RECORDING</span>
-                          <h3 id="soloSessionsHeading">My Solo Sessions</h3>
-                          <p>Create and save a session first. Recording only opens when you press Start.</p>
+                          <span class="solo-eyebrow">PODCAST SUBMISSIONS</span>
+                          <h3 id="soloSessionsHeading">My Podcast Drafts</h3>
+                          <p>Save your podcast details, then attach an audio file or video to submit for review.</p>
                         </div>
                         <div class="solo-heading-actions">
                           <button type="button" class="studio-btn" id="openPodcastSupportBtn">💬 Need Help?</button>
-                          <button type="button" class="studio-btn yellow" id="newSoloSessionBtn">＋ New Session</button>
+                          <button type="button" class="studio-btn yellow" id="newSoloSessionBtn">＋ New Podcast</button>
                         </div>
                       </div>
                       <div id="soloSessionsStatus" class="solo-sessions-status" role="status"></div>
                       <div id="soloSessionsList" class="solo-sessions-list">
-                        <div class="empty-state">Loading your solo sessions…</div>
+                        <div class="empty-state">Loading your podcast drafts…</div>
                       </div>
                     </section>
 
@@ -1730,11 +1729,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                       <div class="solo-session-modal-backdrop" data-close-solo-modal></div>
                       <section class="solo-session-dialog" role="dialog" aria-modal="true" aria-labelledby="soloModalTitle">
                         <div class="solo-modal-heading">
-                          <div><span class="solo-eyebrow">NEW SOLO SESSION</span><h3 id="soloModalTitle">Save session details</h3></div>
+                          <div><span class="solo-eyebrow">NEW PODCAST</span><h3 id="soloModalTitle">Podcast details</h3></div>
                           <button type="button" class="solo-modal-close" id="closeSoloSessionModal" aria-label="Close">×</button>
                         </div>
                         <form id="soloSessionForm" class="studio-form solo-session-form-grid">
-                          <label>Session title <span style="color:#b42318">*</span>
+                          <label>Podcast title <span style="color:#b42318">*</span>
                             <input id="soloSessionTitle" maxlength="120" required placeholder="e.g. English podcast — Episode 1">
                           </label>
                           <label>Host name
@@ -1763,13 +1762,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                               <button type="button" class="studio-btn" id="removeSoloSessionCoverBtn" style="margin-top:8px">Remove cover</button>
                             </div>
                           </div>
-                          <label class="solo-mode-field">Mode
-                            <input value="Solo Recording" readonly aria-readonly="true">
-                            <small>The mode is selected automatically because this is the Solo Recording page.</small>
+                          <label class="solo-mode-field">
                           </label>
                           <div class="studio-actions">
                             <button type="button" class="studio-btn" id="cancelSoloSessionBtn">Cancel</button>
-                            <button type="submit" class="studio-btn yellow" id="saveSoloSessionBtn">Save Session</button>
+                            <button type="submit" class="studio-btn yellow" id="saveSoloSessionBtn">Save Details</button>
                           </div>
                           <p id="soloSessionFormStatus" class="solo-sessions-status" role="status"></p>
                         </form>
@@ -1786,9 +1783,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                         </form><div class="studio-status" id="liveStatus" role="status">Not live yet. Use headphones to reduce echo.</div>
                       </article>
                       <article class="studio-card" id="podcastRecorderCard" hidden>
-                        <h3>📤 Upload a saved podcast</h3><p>Upload an audio podcast already saved on your device, preview it, then submit it for admin approval. Nothing becomes public before approval.</p>
+                        <h3>📤 Add your podcast file</h3><p>Select an audio file, or choose a video. If you choose a video, only its audio track will be extracted and uploaded. Your video image will not be published.</p>
                         <form id="podcastForm" class="studio-form">
-                          <label>Session title <span aria-hidden="true" style="color:#b42318">*</span><input id="podcastTitle" maxlength="120" required placeholder="Enter your podcast/session title"></label>
+                          <label>Podcast title <span aria-hidden="true" style="color:#b42318">*</span><input id="podcastTitle" maxlength="120" required placeholder="Enter your podcast title"></label>
                           <label>Topic <span style="font-weight:400;color:var(--muted)">(optional)</span><input id="podcastTopic" maxlength="180" placeholder="e.g. Technology, school life, sports, culture"></label>
                           <label>Hosts / co-hosts <span style="font-weight:400;color:var(--muted)">(hosted by)</span><input id="podcastHosts" maxlength="300" placeholder="Your name, plus any co-hosts" autocomplete="off"><small style="font-weight:400;color:var(--muted)">Your account name is used by default. Add co-host names separated by commas.</small></label>
                           <label>Description<textarea id="podcastDescription" maxlength="700" placeholder="Describe this episode"></textarea></label>
@@ -1796,31 +1793,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                           <div id="podcastCoverPreviewWrap" hidden style="margin-top:-4px"><img id="podcastCoverPreview" alt="Selected podcast cover preview" style="display:block;width:min(100%,240px);max-height:180px;object-fit:cover;border-radius:12px;border:1px solid var(--border)"><button class="studio-btn" id="removePodcastCoverBtn" type="button" style="margin-top:8px">Remove cover</button></div>
                           
                           <div class="saved-audio-upload">
-                            <label for="savedPodcastAudio">Choose your saved podcast audio <span style="color:#b42318">*</span></label>
-                            <input id="savedPodcastAudio" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.webm" required>
-                            <small>Upload an audio file already saved on your device. MP3, M4A, WAV, OGG, AAC and WebM are supported.</small>
+                            <label for="savedPodcastAudio">Choose an audio file or video <span style="color:#b42318">*</span></label>
+                            <input id="savedPodcastAudio" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.aac,.mp4,.mov,.webm,.mkv,.avi">
+                            <small>Audio: MP3, M4A, WAV, OGG, AAC. Video: MP4, MOV, WebM and other browser-supported video formats. Only sound from the video is used.</small>
+                            <div id="videoAudioProgress" class="saved-audio-file" hidden role="status">Preparing audio from video…</div>
                             <div class="saved-audio-file" id="savedPodcastFileInfo" hidden></div>
                           </div>
                           <audio id="recordPreview" controls hidden style="width:100%;margin-top:12px"></audio>
                           <div class="studio-actions">
                             <button class="studio-btn yellow" id="publishPodcastBtn" type="submit">📤 Upload Podcast for Review</button>
                           </div>
-                          <div class="studio-status" id="recordStatus" role="status">Choose an audio file, preview it, then submit it for admin approval.</div>
-                        </form><div class="studio-status" id="recordStatus" role="status">Ready to record. Allow microphone access to begin. Submissions are reviewed by an admin, usually within 24–48 hours.</div><audio id="recordPreview" controls hidden style="width:100%;margin-top:12px"></audio>
+                          <div class="studio-status" id="recordStatus" role="status">Choose an audio file or video, preview the sound, then submit it for admin approval.</div>
+                        </form>
                       </article>
                     </div>
 
                     <section class="approval-panel" id="soloApprovalPanel" aria-labelledby="approvalHeading">
                       <div class="approval-panel-head"><div class="approval-icon">🛡️</div><div>
                         <span class="approval-kicker">PODCAST REVIEW</span><h3 id="approvalHeading">Admin approval & status tracker</h3>
-                        <p>Every podcast or prerecorded-live submission is reviewed by the admin. The expected review period is <strong>24–48 hours</strong>; this is an estimate, not a guarantee.</p>
+                        <p>Every podcast submission is reviewed by the admin. The expected review period is <strong>24–48 hours</strong>; this is an estimate, not a guarantee.</p>
                       </div></div>
                       <div class="approval-steps">
-                        <div><span class="approval-step-number">1</span><strong>Submitted</strong><small>Audio uploaded and request saved</small></div>
+                        <div><span class="approval-step-number">1</span><strong>Submitted</strong><small>Podcast audio uploaded and details saved</small></div>
                         <div><span class="approval-step-number">2</span><strong>Pending approval</strong><small>Not visible to the public</small></div>
                         <div><span class="approval-step-number">3</span><strong>Approved or rejected</strong><small>See the admin's decision below</small></div>
                       </div>
-                      <div class="approval-list-heading"><div><h4>My submissions</h4><p>Track your podcast and prerecorded-live review status.</p></div><button type="button" class="join-btn" id="refreshMySubmissionsBtn">↻ Refresh status</button></div>
+                      <div class="approval-list-heading"><div><h4>My submissions</h4><p>Track the review status of your podcast submissions.</p></div><button type="button" class="join-btn" id="refreshMySubmissionsBtn">↻ Refresh status</button></div>
                       <div id="mySubmissionsList" class="submission-list" aria-live="polite"><div class="empty-state">Loading your submissions…</div></div>
                     </section>
 
@@ -1835,7 +1833,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                       </div>
                       <form id="podcastHelpForm" class="studio-form help-form">
                         <label>Choose your request type<select id="podcastHelpType" required><option value="priority_review">Request Priority Review</option><option value="technical_problem">Report a Problem</option></select></label>
-                        <label>Related solo session <select id="podcastHelpSession"><option value="">General request — no specific session</option></select><small>Select the session this request concerns, if applicable.</small></label>
+                        <label>Related podcast draft <select id="podcastHelpSession"><option value="">General request — no specific session</option></select><small>Select the session this request concerns, if applicable.</small></label>
                         <label>Request subject<input id="podcastHelpSubject" maxlength="140" required value="Priority podcast review" placeholder="Priority podcast review / Technical problem"></label>
                         <label>Message to admin<textarea id="podcastHelpMessage" maxlength="2000" required placeholder="Explain why you need help or why your podcast needs an earlier review."></textarea></label>
                         <button class="studio-btn yellow" id="sendPodcastHelpBtn" type="submit">📨 Send request to admin</button>
@@ -3012,15 +3010,15 @@ async function loadMyLiveSessions() {
 
          async function publishPodcast(event) {
            event.preventDefault();
-           if (!podcastBlob?.size) { setStudioStatus("recordStatus", "Choose an audio podcast file first.", true); return; }
+           if (!podcastBlob?.size || videoAudioConversionBusy) { setStudioStatus("recordStatus", "Choose an audio file or wait for video audio extraction to finish.", true); return; }
            const title=safeText($("podcastTitle").value); if (!title) { setStudioStatus("recordStatus", "Enter a title for your podcast.", true); return; }
            const asPrerecordedLive = event?.currentTarget?.id === "publishAsLiveBtn";
            const btn = asPrerecordedLive ? $("publishAsLiveBtn") : $("publishPodcastBtn");
            const otherBtn = asPrerecordedLive ? $("publishPodcastBtn") : $("publishAsLiveBtn");
-           btn.disabled=true; otherBtn.disabled=true; btn.textContent="Uploading…";
+           btn.disabled=true; if (otherBtn) otherBtn.disabled=true; btn.textContent="Uploading…";
            try {
              const audioMime = podcastBlob.type || "application/octet-stream";
-             const selectedName = $("savedPodcastAudio")?.files?.[0]?.name || "";
+             const selectedName = savedPodcastUploadName || $("savedPodcastAudio")?.files?.[0]?.name || "";
              const extFromName = selectedName.includes(".") ? selectedName.split(".").pop().toLowerCase() : "";
              const allowedExt = ["mp3","m4a","wav","ogg","aac","webm"];
              const ext = allowedExt.includes(extFromName) ? extFromName :
@@ -3055,18 +3053,18 @@ async function loadMyLiveSessions() {
              if (activeSoloSessionId) {
                const { error: sessionStatusError } = await supabase.from("solo_recording_sessions")
                  .update({ status: "submitted", updated_at: new Date().toISOString() })
-                 .eq("id", activeSoloSessionId).eq("user_id", currentUser.id);
-               if (sessionStatusError) console.warn("Podcast submitted, but solo session status was not updated:", sessionStatusError);
+                 .eq("id", activeSoloSessionId).eq("user_id", currentUser.id).eq("mode", "upload_podcast");
+               if (sessionStatusError) console.warn("Podcast submitted, but podcast draft status was not updated:", sessionStatusError);
              }
              podcastBlob=null; podcastChunks=[]; $("recordPreview").hidden=true; $("podcastForm").reset();
              if ($("savedPodcastFileInfo")) $("savedPodcastFileInfo").hidden = true;
              if (savedPodcastAudioUrl) { URL.revokeObjectURL(savedPodcastAudioUrl); savedPodcastAudioUrl = null; }
              if (podcastCoverPreviewUrl) { URL.revokeObjectURL(podcastCoverPreviewUrl); podcastCoverPreviewUrl = null; }
              $("podcastCoverPreviewWrap").hidden = true;
-             setStudioStatus("recordStatus", "Submitted successfully and saved as pending admin approval. Expected review time: 24–48 hours. It will not appear publicly unless approved.");
+             setStudioStatus("recordStatus", "Podcast submitted successfully and is waiting for admin approval. It will not appear publicly unless approved.");
              showNotice("Submission saved. It is waiting for admin approval."); await loadPodcasts(); await loadMySubmissions(); await loadSoloSessions(); activeSoloSessionId = null; if ($("podcastRecorderCard")) $("podcastRecorderCard").hidden = true;
            } catch(e) { console.error(e); setStudioStatus("recordStatus", e.message || "Could not publish podcast.", true); }
-           finally { btn.disabled=!podcastBlob?.size; otherBtn.disabled=!podcastBlob?.size; btn.textContent=asPrerecordedLive?"▶ Publish as Prerecorded Live":"📤 Publish Podcast"; }
+           finally { btn.disabled=!podcastBlob?.size; if (otherBtn) otherBtn.disabled=!podcastBlob?.size; btn.textContent="📤 Upload Podcast for Review"; }
          }
 
          $("refreshAssignedSessionsBtn")?.addEventListener("click", () => loadLiveSessions().then(loadUpcomingLives).catch(err => showNotice(err.message || "Could not refresh sessions.", "error")));
@@ -3178,12 +3176,8 @@ async function loadMyLiveSessions() {
          });
          $("liveForm").addEventListener("submit", startLive);
          $("stopLiveBtn").addEventListener("click", stopLive);
-         $("recordBtn").addEventListener("click", startPodcastRecording);
-         $("pauseRecordBtn")?.addEventListener("click", pausePodcastRecording);
-         $("resumeRecordBtn")?.addEventListener("click", resumePodcastRecording);
-         $("restartRecordBtn")?.addEventListener("click", restartPodcastRecording);
-         $("applyTrimBtn")?.addEventListener("click", applyPodcastTrim);
-         $("stopRecordBtn").addEventListener("click", stopPodcastRecording);
+         // This page uploads an already-saved podcast; recording controls exist only
+         // on solo-recording.html and must not be initialized on this page.
          $("podcastForm").addEventListener("submit", publishPodcast);
          $("publishAsLiveBtn")?.addEventListener("click", publishPodcast);
          $("refreshPodcastsBtn").addEventListener("click",()=>loadPodcasts().catch(console.error));
@@ -3300,6 +3294,8 @@ async function loadMacTalkMemberId(user) {
         let soloSessionCoverPreviewUrl = null;
         let soloSessionCoverExistingUrl = "";
         let savedPodcastAudioUrl = null;
+        let savedPodcastUploadName = "";
+        let videoAudioConversionBusy = false;
 
         function clearSoloSessionCoverPreview() {
           if (soloSessionCoverPreviewUrl) URL.revokeObjectURL(soloSessionCoverPreviewUrl);
@@ -3338,21 +3334,105 @@ async function loadMacTalkMemberId(user) {
           showSoloSessionCoverPreview("");
         });
 
-        $("savedPodcastAudio")?.addEventListener("change", () => {
+        async function extractAudioFromVideo(videoFile) {
+          const progress = $("videoAudioProgress");
+          const input = $("savedPodcastAudio");
+          if (!window.MediaRecorder || !window.AudioContext && !window.webkitAudioContext) {
+            throw new Error("This browser cannot extract audio from video. Please choose an audio file instead.");
+          }
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          const audioContext = new AudioContextClass();
+          const video = document.createElement("video");
+          video.preload = "auto"; video.playsInline = true; video.muted = false;
+          video.src = URL.createObjectURL(videoFile);
+          video.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px";
+          document.body.appendChild(video);
+          let recorder, chunks = [];
+          try {
+            await new Promise((resolve, reject) => {
+              video.onloadedmetadata = resolve;
+              video.onerror = () => reject(new Error("This video format could not be opened by your browser."));
+              setTimeout(() => reject(new Error("The video took too long to load.")), 20000);
+            });
+            if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("The video duration could not be read.");
+            const source = audioContext.createMediaElementSource(video);
+            const destination = audioContext.createMediaStreamDestination();
+            source.connect(destination);
+            // Keep audio routed to the capture stream only; do not play it through speakers.
+            const audioStream = destination.stream;
+            if (!audioStream.getAudioTracks().length) throw new Error("No audio track was found in this video.");
+            const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
+            recorder = new MediaRecorder(audioStream, {mimeType:mime});
+            const finished = new Promise((resolve, reject) => {
+              recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };
+              recorder.onerror = () => reject(new Error("Audio extraction failed while reading the video."));
+              recorder.onstop = () => resolve();
+            });
+            recorder.start(1000);
+            progress.hidden = false;
+            progress.textContent = "Extracting sound from video… 0%";
+            await audioContext.resume();
+            await video.play();
+            await new Promise((resolve, reject) => {
+              const update = () => {
+                const pct = Math.min(99, Math.floor(video.currentTime / video.duration * 100));
+                progress.textContent = `Extracting sound from video… ${pct}%`;
+              };
+              video.ontimeupdate = update;
+              video.onended = resolve;
+              video.onerror = () => reject(new Error("The video stopped before audio extraction finished."));
+            });
+            if (recorder.state !== "inactive") recorder.stop();
+            await finished;
+            const audioBlob = new Blob(chunks, {type:"audio/webm"});
+            if (!audioBlob.size) throw new Error("No audio could be extracted. Try another video or upload an audio file.");
+            podcastBlob = audioBlob;
+            savedPodcastUploadName = videoFile.name.replace(/\.[^.]+$/, "") + ".webm";
+            if (savedPodcastAudioUrl) URL.revokeObjectURL(savedPodcastAudioUrl);
+            savedPodcastAudioUrl = URL.createObjectURL(audioBlob);
+            $("recordPreview").src = savedPodcastAudioUrl;
+            $("recordPreview").hidden = false;
+            $("savedPodcastFileInfo").textContent = `Audio extracted from ${videoFile.name} · ${(audioBlob.size/1048576).toFixed(2)} MB`;
+            $("savedPodcastFileInfo").hidden = false;
+            progress.textContent = "Sound extracted successfully. Only this audio will be submitted.";
+          } finally {
+            if (recorder && recorder.state !== "inactive") recorder.stop();
+            video.pause(); video.removeAttribute("src"); video.load(); video.remove();
+            try { await audioContext.close(); } catch (_) {}
+          }
+        }
+
+        $("savedPodcastAudio")?.addEventListener("change", async () => {
+          const input = $("savedPodcastAudio");
           const file = $("savedPodcastAudio").files?.[0];
           if (savedPodcastAudioUrl) URL.revokeObjectURL(savedPodcastAudioUrl);
-          savedPodcastAudioUrl = null; podcastBlob = null;
-          $("savedPodcastFileInfo").hidden = !file; $("recordPreview").hidden = true;
+          savedPodcastAudioUrl = null; podcastBlob = null; savedPodcastUploadName = "";
+          $("savedPodcastFileInfo").hidden = true; $("recordPreview").hidden = true;
+          $("videoAudioProgress").hidden = true;
           if (!file) return;
-          if (!file.type.startsWith("audio/") && !/\\.(mp3|m4a|wav|ogg|aac|webm)$/i.test(file.name)) {
-            $("savedPodcastAudio").value = ""; $("savedPodcastFileInfo").hidden = true;
-            setStudioStatus("recordStatus", "Choose a supported audio file.", true); return;
+          videoAudioConversionBusy = true;
+          $("publishPodcastBtn").disabled = true;
+          try {
+            if (file.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(file.name)) {
+              await extractAudioFromVideo(file);
+            } else if (file.type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|aac|webm)$/i.test(file.name)) {
+              podcastBlob = file; savedPodcastUploadName = file.name;
+              savedPodcastAudioUrl = URL.createObjectURL(file);
+              $("recordPreview").src = savedPodcastAudioUrl; $("recordPreview").hidden = false;
+              $("savedPodcastFileInfo").textContent = file.name + " · " + (file.size/1048576).toFixed(2) + " MB";
+              $("savedPodcastFileInfo").hidden = false;
+              setStudioStatus("recordStatus", "Audio selected. Preview it, then submit for admin approval.");
+            } else {
+              throw new Error("Choose a supported audio or video file.");
+            }
+          } catch (error) {
+            console.error("Podcast media selection error:", error);
+            podcastBlob = null; input.value = "";
+            setStudioStatus("recordStatus", error.message || "Could not prepare this file.", true);
+          } finally {
+            videoAudioConversionBusy = false;
+            $("publishPodcastBtn").disabled = !podcastBlob?.size;
           }
-          podcastBlob = file; savedPodcastAudioUrl = URL.createObjectURL(file);
-          $("recordPreview").src = savedPodcastAudioUrl; $("recordPreview").hidden = false;
-          $("savedPodcastFileInfo").textContent = file.name + " · " + (file.size/1048576).toFixed(2) + " MB";
-          $("savedPodcastFileInfo").hidden = false;
-          setStudioStatus("recordStatus", "Audio selected. Preview it, then upload for admin approval.");
         });
 
 
@@ -3368,8 +3448,8 @@ async function loadMacTalkMemberId(user) {
           if (soloModal && soloModal.parentElement !== document.body) document.body.appendChild(soloModal);
           editingSoloSessionId = row?.id || null;
           $("soloSessionForm").reset();
-          $("soloModalTitle").textContent = row ? "Edit session details" : "Save session details";
-          $("saveSoloSessionBtn").textContent = row ? "Update Session" : "Save Session";
+          $("soloModalTitle").textContent = row ? "Edit podcast details" : "Podcast details";
+          $("saveSoloSessionBtn").textContent = row ? "Update Details" : "Save Details";
           $("soloSessionTitle").value = row?.title || "";
           $("soloSessionHost").value = row?.host_name || currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.name || currentUser?.email?.split("@")[0] || "";
           $("soloSessionTopic").value = row?.topic || "";
@@ -3404,15 +3484,16 @@ async function loadMacTalkMemberId(user) {
             .from("solo_recording_sessions")
             .select("id,user_id,title,topic,host_name,description,cover_image_url,mode,status,created_at,updated_at")
             .eq("user_id", currentUser.id)
+            .eq("mode", "upload_podcast")
             .order("created_at", { ascending: false });
 
           if (error) {
-            console.error("Could not load solo recording sessions:", error);
+            console.error("Could not load uploaded podcast details:", error);
             const empty = document.createElement("div");
             empty.className = "empty-state";
-            empty.textContent = "Could not load Solo Sessions. Make sure you have run the solo_recording_sessions SQL setup in Supabase.";
+            empty.textContent = "Could not load your podcast drafts. Check the podcast sessions table and its Supabase policies.";
             list.append(empty);
-            setSoloMessage(error.message || "Could not load solo sessions.", true);
+            setSoloMessage(error.message || "Could not load podcast drafts.", true);
             return;
           }
 
@@ -3433,11 +3514,11 @@ async function loadMacTalkMemberId(user) {
             });
             if (previousValue) supportSessionSelect.value = previousValue;
           }
-          setSoloMessage(data?.length ? `${data.length} saved solo session${data.length === 1 ? "" : "s"}.` : "");
+          setSoloMessage(data?.length ? `${data.length} saved podcast draft${data.length === 1 ? "" : "s"}.` : "");
           if (!data?.length) {
             const empty = document.createElement("div");
             empty.className = "empty-state";
-            empty.textContent = "No solo sessions yet. Click “＋ New Session” to create and save one.";
+            empty.textContent = "No podcast drafts yet. Click “＋ New Podcast” to add your podcast details.";
             list.append(empty);
             return;
           }
@@ -3452,7 +3533,7 @@ async function loadMacTalkMemberId(user) {
               card.append(cover);
             }
             const title = document.createElement("h4");
-            title.textContent = row.title || "Untitled solo session";
+            title.textContent = row.title || "Untitled podcast";
             const topic = document.createElement("p");
             topic.className = "solo-session-topic";
             topic.textContent = "Topic: " + (row.topic || "Not specified");
@@ -3472,7 +3553,7 @@ async function loadMacTalkMemberId(user) {
             const actions = document.createElement("div");
             actions.className = "solo-session-actions";
             const start = document.createElement("button");
-            start.type = "button"; start.className = "studio-btn yellow"; start.textContent = "▶ Start";
+            start.type = "button"; start.className = "studio-btn yellow"; start.textContent = "📤 Add Podcast File";
             start.addEventListener("click", () => startSoloSession(row));
             const edit = document.createElement("button");
             edit.type = "button"; edit.className = "studio-btn"; edit.textContent = "Edit";
@@ -3514,7 +3595,7 @@ async function loadMacTalkMemberId(user) {
             topic,
             host_name: safeText($("soloSessionHost").value) || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Host",
             description: safeText($("soloSessionDescription").value),
-            mode: "solo_recording",
+            mode: "upload_podcast",
             updated_at: new Date().toISOString()
           };
           try {
@@ -3537,36 +3618,36 @@ async function loadMacTalkMemberId(user) {
             let result;
             if (editingSoloSessionId) {
               result = await supabase.from("solo_recording_sessions")
-                .update(payload).eq("id", editingSoloSessionId).eq("user_id", currentUser.id).select("id").single();
+                .update(payload).eq("id", editingSoloSessionId).eq("user_id", currentUser.id).eq("mode", "upload_podcast").select("id").single();
             } else {
               result = await supabase.from("solo_recording_sessions")
                 .insert({...payload, status:"saved"}).select("id").single();
             }
             if (result.error) throw result.error;
             closeSoloSessionModal();
-            setSoloMessage(wasEditing ? "Session updated." : "Session saved. Press Start when you're ready.");
+            setSoloMessage(wasEditing ? "Podcast details updated." : "Podcast details saved. Add your podcast file when ready.");
             await loadSoloSessions();
           } catch (error) {
-            console.error("Save solo session error:", error);
+            console.error("Save podcast draft error:", error);
             setSoloMessage(error.message || "Could not save this session. Check the Supabase table and RLS policies.", true, "soloSessionFormStatus");
           } finally {
             btn.disabled = false;
-            btn.textContent = editingSoloSessionId ? "Update Session" : "Save Session";
+            btn.textContent = editingSoloSessionId ? "Update Details" : "Save Details";
           }
         }
 
         async function deleteSoloSession(row) {
           if (!currentUser || !row?.id) return;
-          if (!confirm(`Delete “${row.title || "Untitled solo session"}”? This cannot be undone.`)) return;
+          if (!confirm(`Delete “${row.title || "Untitled podcast"}”? This cannot be undone.`)) return;
           const { error } = await supabase.from("solo_recording_sessions")
-            .delete().eq("id", row.id).eq("user_id", currentUser.id);
+            .delete().eq("id", row.id).eq("user_id", currentUser.id).eq("mode", "upload_podcast");
           if (error) {
-            console.error("Delete solo session error:", error);
+            console.error("Delete podcast draft error:", error);
             setSoloMessage(error.message || "Could not delete this session.", true);
             return;
           }
           if (activeSoloSessionId === row.id) activeSoloSessionId = null;
-          setSoloMessage("Session deleted.");
+          setSoloMessage("Podcast draft deleted.");
           await loadSoloSessions();
         }
 
@@ -3580,11 +3661,11 @@ async function loadMacTalkMemberId(user) {
           if (recorderCard) recorderCard.hidden = false;
           const grid = document.querySelector("#studioPage .studio-grid");
           if (grid) grid.scrollIntoView({behavior:"smooth", block:"start"});
-          setStudioStatus("recordStatus", `Ready to record: ${row.title}. Your microphone will only be requested when you press Start Recording.`);
+          setStudioStatus("recordStatus", `Add an audio file or video for “${row.title}”. Video uploads are converted to audio before submission.`);
           const { error } = await supabase.from("solo_recording_sessions")
             .update({status:"in_progress", updated_at:new Date().toISOString()})
-            .eq("id", row.id).eq("user_id", currentUser.id);
-          if (error) console.warn("Could not update solo session status:", error);
+            .eq("id", row.id).eq("user_id", currentUser.id).eq("mode", "upload_podcast");
+          if (error) console.warn("Could not update podcast draft status:", error);
           await loadSoloSessions();
         }
 
@@ -3592,7 +3673,7 @@ async function loadMacTalkMemberId(user) {
         const soloSessionModal = $("soloSessionModal");
         if (soloSessionModal && soloSessionModal.parentElement !== document.body) document.body.appendChild(soloSessionModal);
 
-        // Support opens from a button, and lets the student link the request to a saved solo session.
+        // Support opens from a button, and lets the student link the request to a saved podcast draft.
         const podcastHelpPanel = $("podcastHelpPanel");
         if (podcastHelpPanel) {
           const supportModal = document.createElement("div");
@@ -4071,7 +4152,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
  const picker=document.getElementById('modePicker'), workflow=document.getElementById('modeWorkflow');
  if(!picker||!workflow)return;
  const modes={
-  solo:{title:'Solo Recording',description:'A focused recording workspace for your next podcast.',show:['podcast'],summary:'Record your voice and submit your podcast for admin approval.'},
+  solo:{title:'Podcasts',description:'Upload your podcast audio and submit it for admin approval.',show:['podcast'],summary:'Record your voice and submit your podcast for admin approval.'},
   friend:{title:'Recording with a Friend',description:'Plan a session with a co-host and open your assigned recording workspace.',show:['friend','assigned','live'],summary:'Coordinate with your co-host.'},
   live:{title:'Live Audio Session',description:'Prepare your title, check your microphone, and broadcast in real time.',show:['live'],summary:'Broadcast live to listeners.'},
   join:{title:'Join an Admin-Created Live',description:'Review sessions assigned to you and join when the host is ready.',show:['assigned'],summary:'Find and join an assigned session.'},
@@ -4116,7 +4197,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
    liveList.hidden=mode!=='live';
   }
   workflow.dataset.activeMode=mode;
-  document.getElementById('pageTitle').textContent=config.title;
+  document.getElementById('pageTitle').textContent='Podcasts';
   if(updateUrl){
    const url=new URL(window.location.href);
    url.searchParams.set('mode',mode);
@@ -4242,7 +4323,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 
-/* Modern Creator Studio collections: 3 solo sessions, 4 submissions, 2 support requests per row */
+/* Modern Creator Studio collections: 3 podcast drafts, 4 submissions, 2 support requests per row */
 #studioPage #soloSessionsList.solo-sessions-list {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
