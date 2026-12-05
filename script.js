@@ -1,4 +1,4 @@
-
+```javascript
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 /* =========================================
@@ -315,7 +315,6 @@ async function resolveAudioUrl(episode) {
 
   return "";
 }
-
 /* =========================================
    FEEDBACK / RATINGS
 ========================================= */
@@ -353,7 +352,6 @@ function feedbackForm(type, id, title) {
     </div>
   `;
 }
-
 async function loadFeedbackSummaries() {
   try {
     const { data, error } = await supabase
@@ -698,7 +696,9 @@ function setupAudioPlayers() {
       ) {
         const minutes = Math.floor(audio.duration / 60);
         const seconds = Math.floor(audio.duration % 60)
-          .toString()
+
+
+                 .toString()
           .padStart(2, "0");
 
         status.textContent = `Duration: ${minutes}:${seconds}`;
@@ -848,7 +848,6 @@ function setupPodcastSearch() {
 
 async function loadPodcasts() {
   const grid = byId("podcastGrid");
-
   if (!grid) {
     console.warn("Mac&Talk: #podcastGrid was not found.");
     return;
@@ -867,95 +866,79 @@ async function loadPodcasts() {
     if (error) throw error;
 
     const episodes = data || [];
+    allEpisodes = episodes.map((episode) => {
+      const coverValue = [
+        episode.cover_image_url, episode.cover_url, episode.cover_image,
+        episode.artwork_url, episode.thumbnail_url, episode.image_url,
+        episode.cover_path, episode.artwork_path, episode.thumbnail_path
+      ].find(value => typeof value === "string" && value.trim());
 
-    if (episodes.length === 0) {
-      allEpisodes = [];
-      grid.innerHTML = "";
-
-      showElement("noPodcasts", true);
-      setMessage(
-        "noPodcasts",
-        "No published podcasts are available yet."
-      );
-
-      return;
-    }
-
-    // Resolve each episode independently. One broken file
-    // should not prevent other podcast cards from appearing.
-    allEpisodes = await Promise.all(
-      episodes.map(async (episode) => {
-        try {
-          const resolvedAudioUrl = await resolveAudioUrl(episode);
-          const coverValue = [
-            episode.cover_image_url,
-            episode.cover_url,
-            episode.cover_image,
-            episode.artwork_url,
-            episode.thumbnail_url,
-            episode.image_url,
-            episode.cover_path,
-            episode.artwork_path,
-            episode.thumbnail_path
-          ].find(value => typeof value === "string" && value.trim());
-
-          let resolvedCoverUrl = "";
-          if (coverValue) {
-            const rawCover = String(coverValue).trim();
-            if (validHttpUrl(rawCover)) {
-              resolvedCoverUrl = rawCover;
-            } else {
-              const coverPath = cleanStoragePath(rawCover);
-              try {
-                const { data } = supabase.storage.from(AUDIO_BUCKET).getPublicUrl(coverPath);
-                if (data?.publicUrl && validHttpUrl(data.publicUrl)) resolvedCoverUrl = data.publicUrl;
-              } catch (coverError) {
-                console.warn("Could not resolve podcast cover:", episode.title, coverError);
-              }
-            }
-          }
-
-          return {
-            ...episode,
-            resolvedAudioUrl,
-            resolvedCoverUrl
-          };
-        } catch (error) {
-          logSupabaseError(
-            `Audio resolution failed for "${episode.title}"`,
-            error
-          );
-
-          return {
-            ...episode,
-            resolvedAudioUrl: ""
-          };
+      let resolvedCoverUrl = "";
+      if (coverValue) {
+        const rawCover = String(coverValue).trim();
+        if (validHttpUrl(rawCover)) {
+          resolvedCoverUrl = rawCover;
+        } else {
+          const coverPath = cleanStoragePath(rawCover);
+          const { data: coverData } = supabase.storage.from(AUDIO_BUCKET).getPublicUrl(coverPath);
+          resolvedCoverUrl = coverData?.publicUrl || "";
         }
-      })
-    );
+      }
+
+      // Display episode information immediately. Audio URL signing happens
+      // after the cards are visible, so one slow Storage request cannot blank
+      // the entire podcast section.
+      const rawAudio = cleanStoragePath(episode.audio_path);
+      const savedAudio = String(episode.audio_url || "").trim();
+      let quickAudioUrl = validHttpUrl(savedAudio) ? savedAudio
+        : validHttpUrl(rawAudio) ? rawAudio : "";
+
+      if (!quickAudioUrl && rawAudio) {
+        const { data: publicAudio } = supabase.storage.from(AUDIO_BUCKET).getPublicUrl(rawAudio);
+        if (validHttpUrl(publicAudio?.publicUrl)) quickAudioUrl = publicAudio.publicUrl;
+      }
+
+      return {
+        ...episode,
+        resolvedAudioUrl: quickAudioUrl,
+        resolvedCoverUrl
+      };
+    });
 
     grid.innerHTML = allEpisodes.map(podcastCard).join("");
-
     setupAudioPlayers();
     focusSharedItem();
     filterPodcasts();
 
-    console.info("Mac&Talk podcasts loaded:", {
-      total: allEpisodes.length,
-      withAudioUrl: allEpisodes.filter(
-        (episode) => Boolean(episode.resolvedAudioUrl)
-      ).length,
-      withoutAudioUrl: allEpisodes.filter(
-        (episode) => !episode.resolvedAudioUrl
-      ).length
+    if (!allEpisodes.length) {
+      showElement("noPodcasts", true);
+      setMessage("noPodcasts", "No published podcasts are available yet.");
+      return;
+    }
+
+    console.info("Mac&Talk podcasts loaded:", { total: allEpisodes.length });
+
+    // Refresh private Storage URLs in the background, without delaying cards.
+    const pendingAudio = allEpisodes.map(async (episode) => {
+      if (validHttpUrl(cleanStoragePath(episode.audio_path))) return;
+      const signedUrl = await resolveAudioUrl(episode);
+      if (!signedUrl || signedUrl === episode.resolvedAudioUrl) return;
+
+      episode.resolvedAudioUrl = signedUrl;
+      const selector = `[data-podcast-id="${CSS.escape(String(episode.id))}"]`;
+      const oldCard = grid.querySelector(selector);
+      if (oldCard) {
+        oldCard.outerHTML = podcastCard(episode);
+        setupAudioPlayers();
+        filterPodcasts();
+      }
     });
 
+    void Promise.allSettled(pendingAudio);
   } catch (error) {
     logSupabaseError("Could not load Mac&Talk podcasts", error);
-
     grid.innerHTML = "";
     allEpisodes = [];
-
     showElement("noPodcasts", true);
     setMessage(
       "noPodcasts",
@@ -1064,6 +1047,31 @@ function endedCard(session) {
 
   return `
     <article class="ended-card" data-live-id="${safe(session.id)}">
+      <div class="session-cover">
+        ${cover(session)}
+        <span class="ended-badge">ENDED</span>
+      </div>
+      <div class="session-content">
+        <h3>${safe(session.title || "Completed live session")}</h3>
+        <p>${safe(session.description || "This Mac&Talk live session has ended.")}</p>
+        ${host ? `<p class="session-note session-host">Hosted by ${safe(host)}</p>` : ""}
+        ${session.invitedNames?.length ? `<p class="session-note session-invitees"><strong>Invited:</strong> ${safe(session.invitedNames.join(", "))}</p>` : ""}
+        <p class="session-note">Ended: ${safe(niceDate(endedDate))}</p>
+        <p class="session-note">Duration: ${safe(durationText)}</p>
+        <div class="item-action-row">${shareButton("live", session.id, session.title)}</div>
+        ${
+          recordingUrl
+            ? `<a class="session-button" href="${safe(recordingUrl)}" target="_blank" rel="noopener noreferrer">Watch Recording</a>`
+            : `<p class="session-note">No recording is available for this session.</p>`
+        }
+        ${feedbackSummaryMarkup("live", session.id)}
+        ${feedbackForm("live", session.id, session.title)}
+      </div>
+    </article>
+  `;
+}
+
+
       <div class="session-cover">
         ${cover(session)}
         <span class="ended-badge">SESSION ENDED</span>
@@ -1256,34 +1264,17 @@ async function loadLiveSessions() {
   }
 
   try {
+    // Select all available columns. An explicit column list makes the whole
+    // request fail if even one optional column was renamed or is absent.
     const { data, error } = await supabase
       .from("live_sessions")
-      .select(`
-        id,
-        title,
-        description,
-        scheduled_at,
-        join_url,
-        cover_image_url,
-        emoji,
-        status,
-        approved,
-        created_at,
-        updated_at,
-        host,
-        host_name,
-        started_at,
-        ended_at,
-        duration_seconds,
-        recording_url
-      `)
+      .select("*")
       .eq("approved", true)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
 
     const sessions = data || [];
-    await attachInviteeNames(sessions);
     const now = Date.now();
 
     const liveSessions = sessions.filter(session =>
@@ -1291,7 +1282,7 @@ async function loadLiveSessions() {
     );
 
     const upcomingSessions = sessions.filter(session => {
-      if (String(session.status || "").toLowerCase() !== "scheduled") return false;
+      if (!["scheduled", "upcoming"].includes(String(session.status || "").trim().toLowerCase())) return false;
       if (!session.scheduled_at) return true;
       const scheduledTime = new Date(session.scheduled_at).getTime();
       return Number.isFinite(scheduledTime) && scheduledTime >= now;
@@ -1304,6 +1295,13 @@ async function loadLiveSessions() {
     liveGrid.innerHTML = liveSessions.map(liveCard).join("");
     upcomingGrid.innerHTML = upcomingSessions.map(upcomingCard).join("");
     if (endedGrid) endedGrid.innerHTML = endedSessions.map(endedCard).join("");
+
+    // Invitee/profile lookups are optional and must not delay session cards.
+    void attachInviteeNames(sessions).then(() => {
+      liveGrid.innerHTML = liveSessions.map(liveCard).join("");
+      upcomingGrid.innerHTML = upcomingSessions.map(upcomingCard).join("");
+      if (endedGrid) endedGrid.innerHTML = endedSessions.map(endedCard).join("");
+    });
 
     focusSharedItem();
     updateLiveTimers();
@@ -1399,13 +1397,15 @@ async function initialize() {
   setupFeedbackForms();
   setupAccount();
   setupShareAndCalendarActions();
-  await loadFeedbackSummaries();
 
-  await Promise.allSettled([
+  // Start the main content requests immediately. A slow or unavailable
+  // feedback table must never prevent podcasts and live sessions appearing.
+  void loadFeedbackSummaries();
+
+  Promise.allSettled([
     loadPodcasts(),
     loadLiveSessions()
-  ]);
-  loadAllComments();
+  ]).then(() => loadAllComments());
 }
 
 initialize();
@@ -1440,3 +1440,21 @@ setInterval(updateLiveTimers, 1000);
 
 // Keep scheduled-start countdowns updating every second.
 setInterval(updateCountdownTimers, 1000);
+
+// Refresh data when a tab is restored or the page is brought back from cache.
+let returnRefreshInProgress = false;
+async function refreshPageData() {
+  if (returnRefreshInProgress || document.visibilityState === "hidden") return;
+  returnRefreshInProgress = true;
+  try {
+    await Promise.allSettled([loadPodcasts(), loadLiveSessions(), loadFeedbackSummaries()]);
+  } finally {
+    returnRefreshInProgress = false;
+  }
+}
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) void refreshPageData();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") void refreshPageData();
+});
