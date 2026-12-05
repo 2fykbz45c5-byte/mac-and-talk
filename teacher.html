@@ -320,7 +320,7 @@ const EMAILJS_SERVICE_ID="service_er1dxj1";
 const EMAILJS_GRADE_TEMPLATE_ID="template_sj60t2k";
 // Dedicated template for teacher announcements. Create this template in EmailJS,
 // then replace the placeholder. The grade template above remains unchanged.
-const EMAILJS_ANNOUNCEMENT_TEMPLATE_ID="template_lfgc6pu";
+const EMAILJS_ANNOUNCEMENT_TEMPLATE_ID="template_8g5f3an";
 const EMAILJS_PUBLIC_KEY="pqs-PofxSGTgsno9o";
 const SUPABASE_KEY="sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -465,7 +465,7 @@ async function sendTeacherAnnouncement(){
   else{
    for(const {id,student} of targets){
     const email=String(student.email||"").trim();
-    if(!/^\\S+@\\S+\\.\\S+$/.test(email)){
+    if(!/^\S+@\S+\.\S+$/.test(email)){
      failed++;
      await supabase.from("teacher_announcement_recipients").update({
       email_status:"failed",email_error:"Student email address is missing or invalid."
