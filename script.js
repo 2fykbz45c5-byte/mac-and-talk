@@ -1,4 +1,4 @@
-```javascript
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 /* =========================================
@@ -315,6 +315,7 @@ async function resolveAudioUrl(episode) {
 
   return "";
 }
+
 /* =========================================
    FEEDBACK / RATINGS
 ========================================= */
@@ -352,6 +353,7 @@ function feedbackForm(type, id, title) {
     </div>
   `;
 }
+
 async function loadFeedbackSummaries() {
   try {
     const { data, error } = await supabase
@@ -696,9 +698,7 @@ function setupAudioPlayers() {
       ) {
         const minutes = Math.floor(audio.duration / 60);
         const seconds = Math.floor(audio.duration % 60)
-
-
-                 .toString()
+          .toString()
           .padStart(2, "0");
 
         status.textContent = `Duration: ${minutes}:${seconds}`;
@@ -1047,31 +1047,6 @@ function endedCard(session) {
 
   return `
     <article class="ended-card" data-live-id="${safe(session.id)}">
-      <div class="session-cover">
-        ${cover(session)}
-        <span class="ended-badge">ENDED</span>
-      </div>
-      <div class="session-content">
-        <h3>${safe(session.title || "Completed live session")}</h3>
-        <p>${safe(session.description || "This Mac&Talk live session has ended.")}</p>
-        ${host ? `<p class="session-note session-host">Hosted by ${safe(host)}</p>` : ""}
-        ${session.invitedNames?.length ? `<p class="session-note session-invitees"><strong>Invited:</strong> ${safe(session.invitedNames.join(", "))}</p>` : ""}
-        <p class="session-note">Ended: ${safe(niceDate(endedDate))}</p>
-        <p class="session-note">Duration: ${safe(durationText)}</p>
-        <div class="item-action-row">${shareButton("live", session.id, session.title)}</div>
-        ${
-          recordingUrl
-            ? `<a class="session-button" href="${safe(recordingUrl)}" target="_blank" rel="noopener noreferrer">Watch Recording</a>`
-            : `<p class="session-note">No recording is available for this session.</p>`
-        }
-        ${feedbackSummaryMarkup("live", session.id)}
-        ${feedbackForm("live", session.id, session.title)}
-      </div>
-    </article>
-  `;
-}
-
-
       <div class="session-cover">
         ${cover(session)}
         <span class="ended-badge">SESSION ENDED</span>
@@ -1458,3 +1433,4 @@ window.addEventListener("pageshow", (event) => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void refreshPageData();
 });
+
