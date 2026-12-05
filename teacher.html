@@ -380,6 +380,9 @@ function renderStudents(){const q=$("studentSearch").value.trim().toLowerCase();
 function teacherStudentId(student){
  return String(student?.id||student?.student_id||student?.user_id||student?.auth_user_id||"");
 }
+function announcementStudentEmail(student){
+ return String(student?.email||student?.student_email||student?.email_address||student?.user_email||"").trim();
+}
 function renderAnnouncementRecipients(){
  const root=$("announcementRecipients");
  const valid=students.filter(s=>teacherStudentId(s));
@@ -389,7 +392,7 @@ function renderAnnouncementRecipients(){
   return;
  }
  root.innerHTML=valid.map(s=>{
-  const id=teacherStudentId(s),name=s.display_name||s.full_name||"Student",email=s.email||"Email unavailable";
+  const id=teacherStudentId(s),name=s.display_name||s.full_name||"Student",email=announcementStudentEmail(s)||"Email unavailable";
   return `<label class="announcement-recipient"><input type="checkbox" class="announcement-recipient-check" value="${esc(id)}" checked><span><strong>${esc(name)}</strong><small>${esc(email)}</small></span></label>`;
  }).join("");
  $("announcementSelectAll").checked=true;
@@ -442,7 +445,7 @@ async function sendTeacherAnnouncement(){
   if(insertError)throw insertError;
   const recipients=targets.map(({id,student})=>({
    announcement_id:announcement.id,teacher_id:user.id,student_id:id,
-   student_email:student.email||null,student_name:announcementStudentName(student),
+   student_email:announcementStudentEmail(student)||null,student_name:announcementStudentName(student),
    email_status:"pending"
   }));
   const {error:recipientError}=await supabase.from("teacher_announcement_recipients").insert(recipients);
@@ -452,6 +455,7 @@ async function sendTeacherAnnouncement(){
   }
 
   let emailed=0,failed=0,skipped=0;
+  const emailFailureDetails=[];
   const templateReady=EMAILJS_ANNOUNCEMENT_TEMPLATE_ID&&
    EMAILJS_ANNOUNCEMENT_TEMPLATE_ID!=="YOUR_ANNOUNCEMENT_TEMPLATE_ID";
   if(!templateReady){
@@ -464,11 +468,13 @@ async function sendTeacherAnnouncement(){
   }
   else{
    for(const {id,student} of targets){
-    const email=String(student.email||"").trim();
+    const email=announcementStudentEmail(student);
     if(!/^\S+@\S+\.\S+$/.test(email)){
      failed++;
+     const reason="Student email address is missing or invalid in the permitted-students lookup.";
+     emailFailureDetails.push(reason);
      await supabase.from("teacher_announcement_recipients").update({
-      email_status:"failed",email_error:"Student email address is missing or invalid."
+      email_status:"failed",email_error:reason
      }).eq("announcement_id",announcement.id).eq("student_id",id);
      continue;
     }
@@ -488,9 +494,11 @@ async function sendTeacherAnnouncement(){
      }).eq("announcement_id",announcement.id).eq("student_id",id);
     }catch(emailError){
      failed++;
+     const reason=String(emailError?.text||emailError?.message||emailError?.status||emailError||"Unknown EmailJS error").slice(0,500);
+     emailFailureDetails.push(reason);
      console.error("Announcement email failed for",id,emailError);
      await supabase.from("teacher_announcement_recipients").update({
-      email_status:"failed",email_error:String(emailError?.message||emailError).slice(0,500)
+      email_status:"failed",email_error:reason
      }).eq("announcement_id",announcement.id).eq("student_id",id);
     }
    }
@@ -498,7 +506,7 @@ async function sendTeacherAnnouncement(){
   $("announcementTitle").value="";
   $("announcementMessage").value="";
   setAnnouncementStatus(
-   `Dashboard announcement saved for ${targets.length} student(s). EmailJS: ${emailed} sent, ${failed} failed${skipped?`, ${skipped} not attempted — add your dedicated EmailJS announcement template ID`:``}.`,
+   `Dashboard announcement saved for ${targets.length} student(s). EmailJS: ${emailed} sent, ${failed} failed${skipped?`, ${skipped} not attempted — add your dedicated EmailJS announcement template ID`:``}${emailFailureDetails.length?`. First email error: ${emailFailureDetails[0]}`:""}.`,
    failed?"error":"success"
   );
   await loadTeacherAnnouncementHistory();
