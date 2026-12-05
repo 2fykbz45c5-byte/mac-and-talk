@@ -123,6 +123,33 @@
 /* Academic class manager */
 .academic-form{padding:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.academic-form .wide{grid-column:1/-1}.class-tools{display:flex;gap:9px;flex-wrap:wrap}.import-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px;border-bottom:1px solid var(--line)}.import-preview-list{display:grid;gap:10px}.import-student{border:1px solid var(--line);border-radius:11px;padding:12px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.import-student strong{font-size:13px}.import-student small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.import-student select{max-width:240px}.group-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.group-chip{display:inline-flex;align-items:center;gap:6px;background:#eef2f8;padding:6px 9px;border-radius:999px;font-size:11px;margin:3px}.student-academic-line{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5}
 @media(max-width:650px){.academic-form{grid-template-columns:1fr}.academic-form .wide{grid-column:auto}.import-student{grid-template-columns:1fr}.import-student select{max-width:none;width:100%}}
+
+/* Teacher announcements */
+.announcement-composer,.announcement-history{margin-bottom:18px}
+.announcement-form{padding:18px;display:grid;gap:17px}
+.announcement-form .form-field{display:grid;gap:7px}
+.announcement-form .form-field label{font-size:12px;font-weight:800}
+.announcement-form textarea{resize:vertical;min-height:130px}
+.announcement-recipient-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:4px}
+.announcement-recipient-head strong{font-size:13px}
+.announcement-select-all{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800}
+.announcement-select-all input,.announcement-recipient input{accent-color:var(--navy);width:16px;height:16px}
+.announcement-recipients{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:260px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fafbfd}
+.announcement-recipient{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:12px;cursor:pointer}
+.announcement-recipient span{min-width:0;overflow-wrap:anywhere}
+.announcement-recipient strong{display:block;font-size:12px}
+.announcement-recipient small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.announcement-delivery{display:flex;gap:10px;flex-wrap:wrap}
+.announcement-delivery span{padding:8px 11px;border-radius:9px;background:#f0f7f3;color:#16724d;font-size:11px;font-weight:800}
+.announcement-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:6px}
+.announcement-actions .muted-note{margin:0;max-width:560px}
+.announcement-history-list{display:grid;gap:10px;padding:16px}
+.announcement-history-item{padding:14px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.announcement-history-item h4{font-size:13px;margin-bottom:5px}
+.announcement-history-item p{font-size:12px;color:var(--muted);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.announcement-history-item small{display:block;margin-top:8px;color:var(--muted);font-size:10px}
+@media(max-width:650px){.announcement-recipients{grid-template-columns:1fr}.announcement-actions{align-items:stretch}.announcement-actions .btn{width:100%}}
+
 </style>
 </head>
 <body>
@@ -254,7 +281,21 @@
 </section>
 
 <section class="page" id="page-room"><div class="welcome"><div><h2>Live video room</h2><p>Choose one of your approved sessions to start or join its embedded video room.</p></div></div><div class="panel"><div class="panel-head"><div><h3 id="roomTitle">Choose a session</h3><p id="roomStatus">The room opens inside Mac&Talk.</p></div><button class="btn btn-light btn-small" id="leaveRoomBtn">Leave room</button></div><div style="padding:18px"><div class="video-controls"><select id="roomSessionSelect" class="field-control"><option value="">Choose approved session…</option></select><button class="btn btn-primary" id="launchRoomBtn">Open video room</button></div><div id="roomContainer"><div class="room-placeholder"><div style="font-size:42px;margin-bottom:12px">📹</div><strong>Your classroom, in one place</strong><p class="muted-note" style="color:#b9c7d9">Select an approved session and open its room. Allow microphone and camera access when prompted.</p></div></div><p class="muted-note">Video rooms are embedded using Jitsi Meet. It is an external video service displayed inside this page; production use should review its privacy and service terms.</p></div></div></section>
-<section class="page" id="page-messages"><div class="welcome"><div><h2>Messages</h2><p>Quick access to Mac&Talk conversations, when a compatible messaging page is installed.</p></div></div><div class="panel info-card"><h3>💬 Student communication</h3><p id="messageInfo">Messaging is not connected in this project bundle yet.</p><p class="muted-note">The supplied files do not include a chat/messages page or a confirmed messaging database schema. This section is intentionally read-only until those are added.</p></div></section>
+<section class="page" id="page-messages">
+ <div class="welcome"><div><h2>Student Announcements</h2><p>Send an announcement to your permitted students. It will appear on their Mac&amp;Talk dashboard and can also be emailed.</p></div></div>
+ <div class="panel announcement-composer">
+  <div class="panel-head"><div><h3>📣 Create an announcement</h3><p>Only students assigned to your teacher account are available here.</p></div></div>
+  <div class="announcement-form">
+   <div class="form-field"><label for="announcementTitle">Announcement title *</label><input class="field-control" id="announcementTitle" maxlength="120" placeholder="e.g. Important class update" required></div>
+   <div class="form-field"><label for="announcementMessage">Message *</label><textarea class="field-control" id="announcementMessage" maxlength="3000" rows="6" placeholder="Write your announcement for students…" required></textarea><small class="muted-note">Up to 3,000 characters. Keep the message clear and concise.</small></div>
+   <div class="announcement-recipient-head"><div><strong>Recipients</strong><p class="muted-note">Choose all permitted students or select specific students.</p></div><label class="announcement-select-all"><input type="checkbox" id="announcementSelectAll" checked> Select all</label></div>
+   <div id="announcementRecipients" class="announcement-recipients"><p class="empty">Loading your permitted students…</p></div>
+   <div class="announcement-delivery"><span>✓ Dashboard notification</span><span>✉ Email via EmailJS</span></div>
+   <div class="announcement-actions"><p id="announcementStatus" class="muted-note" role="status" aria-live="polite">Your announcement will be saved for the selected students.</p><button class="btn btn-primary" id="sendAnnouncementBtn" type="button">Send announcement →</button></div>
+  </div>
+ </div>
+ <div class="panel announcement-history"><div class="panel-head"><div><h3>Recent announcements</h3><p>Announcements created by your account.</p></div><button class="btn btn-light btn-small" id="refreshAnnouncementsBtn" type="button">↻ Refresh</button></div><div id="teacherAnnouncementHistory"><p class="empty">No announcements loaded yet.</p></div></div>
+</section>
 <section class="page" id="page-settings"><div class="welcome"><div><h2>Account & settings</h2><p>Your signed-in teacher account.</p></div></div><div class="grid-two"><div class="panel info-card"><h3>Teacher profile</h3><p><strong>Name:</strong> <span id="profileName">—</span></p><p><strong>Email:</strong> <span id="profileEmail">—</span></p><p><strong>Role:</strong> Teacher</p></div><div class="panel info-card"><h3>Security</h3><p>Sessions are linked to your signed-in Supabase account. Admin approval is required before members can access new sessions.</p><button class="btn btn-danger" id="settingsSignOutBtn">Sign out</button></div></div></section>
 </div></main></div>
 <div class="modal-backdrop" id="sessionModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><form class="modal" id="sessionForm"><div class="panel-head"><div><h3 id="modalTitle">Create session</h3><p>Choose hosts and presenters from any of your classes.</p></div><button type="button" class="btn btn-light btn-small" id="closeModal">×</button></div><div class="modal-body">
@@ -275,9 +316,12 @@ const SUPABASE_URL="https://gprdmwjqgyrvqrgjkycc.supabase.co";
 // One shared EmailJS service is used by every signed-in teacher.
 // Teacher identity/name is still taken from the current Supabase session.
 // Keep the EmailJS template and public key shared by the Mac&Talk project.
-const EMAILJS_SERVICE_ID="service_jwgte68";
-const EMAILJS_GRADE_TEMPLATE_ID="template_pi6g8sb";
-const EMAILJS_PUBLIC_KEY="SvTx8lUUtNdlQFP2n";
+const EMAILJS_SERVICE_ID="service_er1dxj1";
+const EMAILJS_GRADE_TEMPLATE_ID="template_sj60t2k";
+// Dedicated template for teacher announcements. Create this template in EmailJS,
+// then replace the placeholder. The grade template above remains unchanged.
+const EMAILJS_ANNOUNCEMENT_TEMPLATE_ID="template_lfgc6pu";
+const EMAILJS_PUBLIC_KEY="pqs-PofxSGTgsno9o";
 const SUPABASE_KEY="sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id); let user=null,profile=null,teacherEmailServiceId=null,sessions=[],students=[],editingId=null,noticeTimer=null,roomFrame=null,teacherClasses=[],activeClass=null,classGroups=[],classStudents=[],activeStudent=null,studentGrades=[],bulkTrimester=1,bulkClassGrades=[],pendingGradePublication=null;
@@ -329,8 +373,143 @@ function pill(s){return s.approved?'<span class="tag approved">Approved</span>':
 function sessionCard(s){const when=s.scheduled_at?new Date(s.scheduled_at).toLocaleString():"Time not set";return `<article class="session-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${esc(s.emoji||"🎙️")} ${esc(s.title)}</h3>${pill(s)}</div><p>${esc(s.description||"No description added.")}</p><p>📅 ${esc(when)} · <span class="pill pill-${esc(s.status||"scheduled")}">${esc(s.status||"scheduled")}</span></p><div class="session-actions">${s.approved?`<button class="btn btn-primary btn-small" data-room="${esc(s.id)}">📹 Open room</button><span class="muted-note">Ask admin to change approved details</span>`:`<button class="btn btn-light btn-small" data-edit="${esc(s.id)}">✎ Edit details</button>`}<button class="btn btn-danger btn-small" data-delete="${esc(s.id)}">Delete</button></div></article>`}
 function renderSessions(){const cards=sessions.length?sessions.map(sessionCard).join(""):'<p class="empty">You have not created any sessions yet. Click “Create session” to start.</p>';$("mySessions").innerHTML=cards;const next=[...sessions].sort((a,b)=>new Date(a.scheduled_at||a.created_at)-new Date(b.scheduled_at||b.created_at)).slice(0,4);$("upcomingSessions").innerHTML=next.length?next.map(sessionCard).join(""):'<p class="empty">No sessions yet. Create your first session.</p>';$("statTotal").textContent=sessions.length;$("statPending").textContent=sessions.filter(s=>!s.approved).length;$("statApproved").textContent=sessions.filter(s=>s.approved).length;const sel=$("roomSessionSelect"),old=sel.value;sel.innerHTML='<option value="">Choose approved session…</option>'+sessions.filter(s=>s.approved&&s.status!=="ended"&&s.status!=="cancelled").map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join("");if([...sel.options].some(o=>o.value===old))sel.value=old}
 async function loadSessions(){if(!user)return;try{const {data,error}=await supabase.from("live_sessions").select("id,owner_id,title,host,emoji,status,description,approved,scheduled_at,created_at,updated_at").eq("owner_id",user.id).order("created_at",{ascending:false});if(error)throw error;sessions=data||[];renderSessions()}catch(e){console.error(e);$("mySessions").innerHTML=`<p class="empty">Could not load sessions: ${esc(e.message)}. Run the teacher SQL setup and verify RLS.</p>`;$("upcomingSessions").innerHTML='<p class="empty">Session data unavailable.</p>'}}
-async function loadStudents(){try{const {data,error}=await supabase.rpc("teacher_list_registered_students");if(error)throw error;students=data||[];$("statStudents").textContent=students.length;renderStudents()}catch(e){console.error(e);$("studentsList").innerHTML=`<p class="empty">Could not load students: ${esc(e.message)}. Run the teacher SQL setup.</p>`;$("studentCount").textContent="Unavailable"}}
+async function loadStudents(){try{const {data,error}=await supabase.rpc("teacher_list_registered_students");if(error)throw error;students=data||[];$("statStudents").textContent=students.length;renderStudents();renderAnnouncementRecipients()}catch(e){console.error(e);$("studentsList").innerHTML=`<p class="empty">Could not load students: ${esc(e.message)}. Run the teacher SQL setup.</p>`;$("studentCount").textContent="Unavailable";$("announcementRecipients").innerHTML=`<p class="empty">Could not load permitted students: ${esc(e.message)}</p>`}}
 function renderStudents(){const q=$("studentSearch").value.trim().toLowerCase();const filtered=students.filter(s=>`${s.display_name||""} ${s.email||""}`.toLowerCase().includes(q));$("studentCount").textContent=`${filtered.length} student${filtered.length===1?"":"s"}`;$("studentsList").innerHTML=filtered.length?filtered.map(s=>`<article class="student-card"><div class="student-avatar">${esc((s.display_name||s.email||"S").slice(0,1).toUpperCase())}</div><div class="student-meta"><strong>${esc(s.display_name||"Student")}</strong><span>${esc(s.email||"No email")}</span><span>Joined ${s.created_at?esc(new Date(s.created_at).toLocaleDateString()):"—"}</span></div></article>`).join(""):'<p class="empty">No students match your search.</p>'}
+
+
+function teacherStudentId(student){
+ return String(student?.id||student?.student_id||student?.user_id||student?.auth_user_id||"");
+}
+function renderAnnouncementRecipients(){
+ const root=$("announcementRecipients");
+ const valid=students.filter(s=>teacherStudentId(s));
+ if(!valid.length){
+  root.innerHTML='<p class="empty">No permitted students are available. Refresh the student list and try again.</p>';
+  $("announcementSelectAll").checked=false;
+  return;
+ }
+ root.innerHTML=valid.map(s=>{
+  const id=teacherStudentId(s),name=s.display_name||s.full_name||"Student",email=s.email||"Email unavailable";
+  return `<label class="announcement-recipient"><input type="checkbox" class="announcement-recipient-check" value="${esc(id)}" checked><span><strong>${esc(name)}</strong><small>${esc(email)}</small></span></label>`;
+ }).join("");
+ $("announcementSelectAll").checked=true;
+}
+function syncAnnouncementSelectAll(){
+ const boxes=[...document.querySelectorAll(".announcement-recipient-check")];
+ $("announcementSelectAll").checked=boxes.length>0&&boxes.every(x=>x.checked);
+ $("announcementSelectAll").indeterminate=boxes.some(x=>x.checked)&&boxes.some(x=>!x.checked);
+}
+function setAnnouncementStatus(message,type=""){
+ const el=$("announcementStatus");
+ el.textContent=message;
+ el.style.color=type==="error"?"var(--red)":type==="success"?"var(--green)":"";
+}
+function announcementStudentName(student){
+ return student?.display_name||student?.full_name||student?.email?.split("@")[0]||"Student";
+}
+async function loadTeacherAnnouncementHistory(){
+ const root=$("teacherAnnouncementHistory");
+ try{
+  const {data,error}=await supabase.from("teacher_announcements")
+   .select("id,title,message,created_at")
+   .eq("teacher_id",user.id).order("created_at",{ascending:false}).limit(12);
+  if(error)throw error;
+  if(!data?.length){root.innerHTML='<p class="empty">You have not sent any announcements yet.</p>';return;}
+  root.innerHTML='<div class="announcement-history-list">'+data.map(a=>
+   `<article class="announcement-history-item"><h4>${esc(a.title)}</h4><p>${esc(a.message)}</p><small>${esc(new Date(a.created_at).toLocaleString())}</small></article>`
+  ).join("")+'</div>';
+ }catch(error){
+  console.error("Announcement history:",error);
+  root.innerHTML=`<p class="empty">Could not load announcements: ${esc(error.message)}. Run the announcement SQL setup first.</p>`;
+ }
+}
+async function sendTeacherAnnouncement(){
+ const title=$("announcementTitle").value.trim();
+ const message=$("announcementMessage").value.trim();
+ const selected=[...document.querySelectorAll(".announcement-recipient-check:checked")].map(x=>x.value);
+ if(!title||!message){setAnnouncementStatus("Enter both a title and a message.","error");return;}
+ if(!selected.length){setAnnouncementStatus("Select at least one permitted student.","error");return;}
+ const targets=selected.map(id=>({id,student:students.find(s=>teacherStudentId(s)===id)})).filter(x=>x.student);
+ if(!targets.length){setAnnouncementStatus("The selected students could not be found. Refresh the student list.","error");return;}
+ const button=$("sendAnnouncementBtn");
+ button.disabled=true;button.textContent="Sending…";
+ setAnnouncementStatus("Saving the dashboard announcement…");
+ try{
+  const teacherName=profile?.display_name||user.user_metadata?.full_name||user.email?.split("@")[0]||"Your teacher";
+  const {data:announcement,error:insertError}=await supabase.from("teacher_announcements").insert({
+   teacher_id:user.id,teacher_name:teacherName,title,message
+  }).select("id").single();
+  if(insertError)throw insertError;
+  const recipients=targets.map(({id,student})=>({
+   announcement_id:announcement.id,teacher_id:user.id,student_id:id,
+   student_email:student.email||null,student_name:announcementStudentName(student),
+   email_status:"pending"
+  }));
+  const {error:recipientError}=await supabase.from("teacher_announcement_recipients").insert(recipients);
+  if(recipientError){
+   await supabase.from("teacher_announcements").delete().eq("id",announcement.id).eq("teacher_id",user.id);
+   throw recipientError;
+  }
+
+  let emailed=0,failed=0,skipped=0;
+  const templateReady=EMAILJS_ANNOUNCEMENT_TEMPLATE_ID&&
+   EMAILJS_ANNOUNCEMENT_TEMPLATE_ID!=="YOUR_ANNOUNCEMENT_TEMPLATE_ID";
+  if(!templateReady){
+   skipped=targets.length;
+   for(const {id} of targets){
+    await supabase.from("teacher_announcement_recipients").update({
+     email_status:"skipped",email_error:"Configure EMAILJS_ANNOUNCEMENT_TEMPLATE_ID to enable announcement emails."
+    }).eq("announcement_id",announcement.id).eq("student_id",id);
+   }
+  }
+  else{
+   for(const {id,student} of targets){
+    const email=String(student.email||"").trim();
+    if(!/^\\S+@\\S+\\.\\S+$/.test(email)){
+     failed++;
+     await supabase.from("teacher_announcement_recipients").update({
+      email_status:"failed",email_error:"Student email address is missing or invalid."
+     }).eq("announcement_id",announcement.id).eq("student_id",id);
+     continue;
+    }
+    try{
+     await emailjs.send(teacherEmailServiceId,EMAILJS_ANNOUNCEMENT_TEMPLATE_ID,{
+      to_email:email,
+      student_name:announcementStudentName(student),
+      teacher_name:teacherName,
+      announcement_title:title,
+      announcement_message:message,
+      platform_name:"Mac&Talk",
+      dashboard_link:window.location.origin+"/user.html"
+     },{publicKey:EMAILJS_PUBLIC_KEY});
+     emailed++;
+     await supabase.from("teacher_announcement_recipients").update({
+      email_status:"sent",email_sent_at:new Date().toISOString(),email_error:null
+     }).eq("announcement_id",announcement.id).eq("student_id",id);
+    }catch(emailError){
+     failed++;
+     console.error("Announcement email failed for",id,emailError);
+     await supabase.from("teacher_announcement_recipients").update({
+      email_status:"failed",email_error:String(emailError?.message||emailError).slice(0,500)
+     }).eq("announcement_id",announcement.id).eq("student_id",id);
+    }
+   }
+  }
+  $("announcementTitle").value="";
+  $("announcementMessage").value="";
+  setAnnouncementStatus(
+   `Dashboard announcement saved for ${targets.length} student(s). EmailJS: ${emailed} sent, ${failed} failed${skipped?`, ${skipped} not attempted — add your dedicated EmailJS announcement template ID`:``}.`,
+   failed?"error":"success"
+  );
+  await loadTeacherAnnouncementHistory();
+  notice("Announcement published to the selected student dashboards.");
+ }catch(error){
+  console.error("Could not publish teacher announcement:",error);
+  setAnnouncementStatus(error.message||"Could not publish the announcement. Check the announcement SQL setup and permissions.","error");
+ }finally{
+  button.disabled=false;button.textContent="Send announcement →";
+ }
+}
 
 function classStudentName(id){const s=students.find(x=>String(x.id||x.student_id||x.user_id||x.auth_user_id)===String(id));return s?.display_name||s?.full_name||s?.email||"Student"}
 function classStudentEmail(id){const s=students.find(x=>String(x.id||x.student_id||x.user_id||x.auth_user_id)===String(id));return s?.email||"Lear Academy student"}
@@ -898,8 +1077,12 @@ function launchRoom(id){const s=sessions.find(x=>String(x.id)===String(id));if(!
 function leaveRoom(){$("roomContainer").innerHTML='<div class="room-placeholder"><div style="font-size:42px;margin-bottom:12px">📹</div><strong>Your classroom, in one place</strong><p class="muted-note" style="color:#b9c7d9">Select an approved session and open its room. Allow microphone and camera access when prompted.</p></div>';$ ("roomTitle").textContent="Choose a session";$("roomStatus").textContent="The room opens inside Mac&Talk.";roomFrame=null}
 async function signOut(){await supabase.auth.signOut();location.href="login.html"}
 async function init(){try{const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(!session){gate("Sign in required","Please sign in with your Mac&Talk teacher account.");return}user=session.user;const {data:p,error:pe}=await supabase.from("profiles").select("id,display_name,role").eq("id",user.id).maybeSingle();if(pe)throw pe;profile=p;if(!p||String(p.role||"").toLowerCase()!=="teacher"){gate("Teacher access required","This account does not have the teacher role. Ask an administrator to update your role.");return}try{await loadTeacherEmailService();}catch(emailServiceError){teacherEmailServiceId=null;console.error("Could not load this teacher's EmailJS service:",emailServiceError);}$("gate").classList.add("hidden");$("teacherApp").classList.remove("hidden");const name=p.display_name||user.user_metadata?.full_name||user.email?.split("@")[0]||"Teacher";$("welcomeTitle").textContent=`Welcome back, ${name} 👋`;$("teacherEmail").textContent=user.email||name;$("teacherAvatar").textContent=name.slice(0,1).toUpperCase();$("profileName").textContent=name;$("profileEmail").textContent=user.email||"—";$("todayLabel").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});await Promise.all([loadSessions(),loadStudents()]);if(!teacherEmailServiceId)notice("The shared Mac&Talk email service could not be loaded. Please refresh the page or contact the administrator.","error");checkMessagePages()}catch(e){console.error(e);gate("Could not open Teacher Workspace",e.message||"Check your Supabase configuration and try again.")}}
-function checkMessagePages(){$("messageInfo").textContent="Messaging is not connected in this project bundle yet. Add a messages page and a verified messaging schema before enabling this feature."}
-document.querySelectorAll(".nav button[data-page]").forEach(b=>b.addEventListener("click",()=>switchPage(b.dataset.page)));document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>switchPage(b.dataset.goto)));$("newSessionBtn").addEventListener("click",()=>openModal());$("newSessionBtn2").addEventListener("click",()=>openModal());$("closeModal").addEventListener("click",closeModal);$("cancelModal").addEventListener("click",closeModal);$("sessionModal").addEventListener("click",e=>{if(e.target===$("sessionModal"))closeModal()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});$("sessionForm").addEventListener("submit",saveSession);$("sessionCover").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){notice("Choose an image file.","error");e.target.value="";return;}if(sessionCoverObjectUrl)URL.revokeObjectURL(sessionCoverObjectUrl);sessionCoverObjectUrl=URL.createObjectURL(file);$("sessionCoverPreview").innerHTML=`<img src="${sessionCoverObjectUrl}" alt="Cover preview"><span>${esc(file.name)} · ${(file.size/1024/1024).toFixed(2)} MB<br>Preview only — storage upload is not configured.</span>`;});$("refreshSessionsBtn").addEventListener("click",loadSessions);$("studentSearch").addEventListener("input",renderStudents);$("signOutBtn").addEventListener("click",signOut);$("settingsSignOutBtn").addEventListener("click",signOut);$("leaveRoomBtn").addEventListener("click",leaveRoom);$("launchRoomBtn").addEventListener("click",()=>launchRoom($("roomSessionSelect").value));document.addEventListener("click",e=>{const room=e.target.closest("[data-room]");if(room)return launchRoom(room.dataset.room);const edit=e.target.closest("[data-edit]");if(edit){const s=sessions.find(x=>String(x.id)===edit.dataset.edit);if(s)openModal(s);return}const del=e.target.closest("[data-delete]");if(del)deleteSession(del.dataset.delete)});
+function checkMessagePages(){loadTeacherAnnouncementHistory();renderAnnouncementRecipients()}
+document.querySelectorAll(".nav button[data-page]").forEach(b=>b.addEventListener("click",()=>switchPage(b.dataset.page)));document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>switchPage(b.dataset.goto)));$("newSessionBtn").addEventListener("click",()=>openModal());$("newSessionBtn2").addEventListener("click",()=>openModal());$("closeModal").addEventListener("click",closeModal);$("cancelModal").addEventListener("click",closeModal);$("sessionModal").addEventListener("click",e=>{if(e.target===$("sessionModal"))closeModal()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});$("sessionForm").addEventListener("submit",saveSession);$("sessionCover").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){notice("Choose an image file.","error");e.target.value="";return;}if(sessionCoverObjectUrl)URL.revokeObjectURL(sessionCoverObjectUrl);sessionCoverObjectUrl=URL.createObjectURL(file);$("sessionCoverPreview").innerHTML=`<img src="${sessionCoverObjectUrl}" alt="Cover preview"><span>${esc(file.name)} · ${(file.size/1024/1024).toFixed(2)} MB<br>Preview only — storage upload is not configured.</span>`;});$("refreshSessionsBtn").addEventListener("click",loadSessions);$("studentSearch").addEventListener("input",renderStudents);
+$("announcementSelectAll")?.addEventListener("change",e=>document.querySelectorAll(".announcement-recipient-check").forEach(x=>x.checked=e.target.checked));
+$("announcementRecipients")?.addEventListener("change",syncAnnouncementSelectAll);
+$("sendAnnouncementBtn")?.addEventListener("click",()=>sendTeacherAnnouncement());
+$("refreshAnnouncementsBtn")?.addEventListener("click",()=>loadTeacherAnnouncementHistory());$("signOutBtn").addEventListener("click",signOut);$("settingsSignOutBtn").addEventListener("click",signOut);$("leaveRoomBtn").addEventListener("click",leaveRoom);$("launchRoomBtn").addEventListener("click",()=>launchRoom($("roomSessionSelect").value));document.addEventListener("click",e=>{const room=e.target.closest("[data-room]");if(room)return launchRoom(room.dataset.room);const edit=e.target.closest("[data-edit]");if(edit){const s=sessions.find(x=>String(x.id)===edit.dataset.edit);if(s)openModal(s);return}const del=e.target.closest("[data-delete]");if(del)deleteSession(del.dataset.delete)});
 /* File-to-quiz importer: review and validate before inserting into Supabase. */
 let teacherImportedQuestions=[];
 function teacherImportStatus(message,type=''){const el=$("teacherImportStatus");el.textContent=message;el.className='import-status '+type;}
