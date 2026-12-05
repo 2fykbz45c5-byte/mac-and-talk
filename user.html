@@ -197,6 +197,22 @@ body { background: #ffffff; }
 .sender-trust-submit:disabled{opacity:.45;cursor:not-allowed}
 .sender-trust-foot{font-size:10px!important;color:#8792a3!important;text-align:center}
 
+
+/* Teacher announcement toast: enters from the top-right and remains fully readable. */
+.teacher-announcement-toast{position:fixed;top:22px;right:22px;z-index:2147483645;width:min(410px,calc(100vw - 32px));max-height:min(78vh,620px);overflow:auto;padding:20px 20px 15px;border:1px solid #f0dfaa;border-radius:16px;background:#fff;box-shadow:0 18px 55px rgba(16,36,62,.24);color:var(--navy);transform:translateX(calc(100% + 48px));opacity:0;visibility:hidden;transition:transform 2.4s cubic-bezier(.18,.72,.22,1),opacity .35s ease,visibility 0s linear 2.4s}
+.teacher-announcement-toast.is-visible{transform:translateX(0);opacity:1;visibility:visible;transition:transform 2.4s cubic-bezier(.18,.72,.22,1),opacity .35s ease,visibility 0s}
+.teacher-announcement-toast.is-leaving{transform:translateX(calc(100% + 48px));opacity:0;visibility:hidden;transition:transform .55s ease,opacity .35s ease,visibility 0s linear .55s}
+.teacher-announcement-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.teacher-announcement-label{display:inline-flex;align-items:center;gap:7px;margin-bottom:7px;color:#8a6500;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.teacher-announcement-toast h3{font-size:17px;line-height:1.35;font-weight:850;overflow-wrap:anywhere;padding-right:4px}
+.teacher-announcement-toast p{font-size:13px;line-height:1.7;color:#536176;white-space:pre-wrap;overflow-wrap:anywhere}
+.teacher-announcement-close{width:30px;height:30px;flex-shrink:0;border:0;border-radius:8px;background:#f1f4f8;color:var(--navy);font-size:22px;line-height:1;cursor:pointer}
+.teacher-announcement-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:15px;padding-top:12px;border-top:1px solid #edf0f5}
+.teacher-announcement-never{border:0;background:transparent;padding:5px 0;color:#8a6500;font-size:11px;font-weight:850;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.teacher-announcement-timer{color:#8792a3;font-size:10px}
+@media(max-width:520px){.teacher-announcement-toast{top:12px;right:12px;width:calc(100vw - 24px);padding:17px}.teacher-announcement-toast h3{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.teacher-announcement-toast,.teacher-announcement-toast.is-visible,.teacher-announcement-toast.is-leaving{transition-duration:.01ms}}
+
 </style>
 </head>
 <body>
@@ -236,6 +252,13 @@ body { background: #ffffff; }
     <button class="sender-trust-submit" id="senderTrustContinue" type="button" disabled>Confirm and continue to Mac&amp;Talk</button>
     <p class="sender-trust-foot">This confirmation is requested once per account on this browser. Mac&amp;Talk cannot change your email provider's spam settings automatically.</p>
   </section>
+</div>
+
+
+<div class="teacher-announcement-toast" id="teacherAnnouncementToast" role="dialog" aria-live="polite" aria-labelledby="teacherAnnouncementTitle" hidden>
+ <div class="teacher-announcement-top"><div><div class="teacher-announcement-label">📣 Mac&amp;Talk announcement</div><h3 id="teacherAnnouncementTitle"></h3></div><button type="button" class="teacher-announcement-close" id="teacherAnnouncementClose" aria-label="Close announcement">×</button></div>
+ <p id="teacherAnnouncementMessage"></p>
+ <div class="teacher-announcement-footer"><button type="button" class="teacher-announcement-never" id="teacherAnnouncementNever">Never show again</button><span class="teacher-announcement-timer">This notice will close automatically</span></div>
 </div>
 
 <div class="app" id="app" hidden>
@@ -312,9 +335,9 @@ const SUPABASE_URL = "https://gprdmwjqgyrvqrgjkycc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
 // Existing Mac&Talk EmailJS service/public key. Create a dedicated Welcome template
 // and replace the template ID below; do not reuse the invitation or grade template.
-const EMAILJS_SERVICE_ID = "service_er1dxj1";
-const EMAILJS_WELCOME_TEMPLATE_ID = "template_lfgc6pu";
-const EMAILJS_PUBLIC_KEY = "pqs-PofxSGTgsno9o";
+const EMAILJS_SERVICE_ID = "service_jwgte68";
+const EMAILJS_WELCOME_TEMPLATE_ID = "template_pi6g8sb";
+const EMAILJS_PUBLIC_KEY = "SvTx8lUUtNdlQFP2n";
 emailjs.init({publicKey:EMAILJS_PUBLIC_KEY});
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = id => document.getElementById(id);
@@ -338,6 +361,80 @@ const WELCOME_CHANNEL_PREFIX = "mactalk_welcome_channel_v1:";
 let senderTrustPromise = null;
 let emailVerificationPromise = null;
 let verificationSendInProgress = false;
+
+let announcementsLoadedForUserId=null;
+let announcementQueue=[];
+let activeTeacherAnnouncement=null;
+let announcementAutoCloseTimer=null;
+let announcementDismissedThisLogin=new Set();
+function closeTeacherAnnouncement({never=false}={}){
+ const toast=$("teacherAnnouncementToast");
+ if(!toast||!activeTeacherAnnouncement)return;
+ const current=activeTeacherAnnouncement;
+ clearTimeout(announcementAutoCloseTimer);
+ if(!never)announcementDismissedThisLogin.add(String(current.id));
+ toast.classList.remove("is-visible");
+ toast.classList.add("is-leaving");
+ const finish=()=>{
+  toast.hidden=true;toast.classList.remove("is-leaving");
+  activeTeacherAnnouncement=null;
+  if(announcementQueue.length)showNextTeacherAnnouncement();
+ };
+ setTimeout(finish,600);
+ if(never){
+  supabase.from("teacher_announcement_preferences").upsert({
+   announcement_id:current.id,student_id:current.student_id,never_show_again:true,updated_at:new Date().toISOString()
+  },{onConflict:"announcement_id,student_id"}).then(({error})=>{
+   if(error){console.error("Could not save announcement preference:",error);showNotice("Could not save this preference. Please try again.","error");}
+  });
+ }
+}
+function showNextTeacherAnnouncement(){
+ if(activeTeacherAnnouncement||!announcementQueue.length)return;
+ const announcement=announcementQueue.shift();
+ activeTeacherAnnouncement=announcement;
+ const toast=$("teacherAnnouncementToast");
+ $("teacherAnnouncementTitle").textContent=announcement.title||"A message from your teacher";
+ $("teacherAnnouncementMessage").textContent=announcement.message||"";
+ toast.hidden=false;
+ toast.classList.remove("is-leaving");
+ requestAnimationFrame(()=>requestAnimationFrame(()=>toast.classList.add("is-visible")));
+ announcementAutoCloseTimer=setTimeout(()=>closeTeacherAnnouncement(),8500);
+}
+async function loadTeacherAnnouncementsForLogin(user){
+ if(!user?.id||announcementsLoadedForUserId===user.id)return;
+ if(announcementsLoadedForUserId&&announcementsLoadedForUserId!==user.id){
+  clearTimeout(announcementAutoCloseTimer);
+  announcementQueue=[];activeTeacherAnnouncement=null;
+  const oldToast=$("teacherAnnouncementToast");
+  if(oldToast){oldToast.hidden=true;oldToast.classList.remove("is-visible","is-leaving");}
+ }
+ announcementsLoadedForUserId=user.id;
+ announcementDismissedThisLogin=new Set();
+ announcementQueue=[];
+ try{
+  const [{data:recipientRows,error:recipientError},{data:preferences,error:preferenceError}]=await Promise.all([
+   supabase.from("teacher_announcement_recipients")
+    .select("announcement_id,teacher_announcements!inner(id,title,message,teacher_name,created_at)")
+    .eq("student_id",user.id),
+   supabase.from("teacher_announcement_preferences")
+    .select("announcement_id")
+    .eq("student_id",user.id)
+    .eq("never_show_again",true)
+  ]);
+  if(recipientError)throw recipientError;
+  if(preferenceError)throw preferenceError;
+  const hidden=new Set((preferences||[]).map(x=>String(x.announcement_id)));
+  const rows=(recipientRows||[]).map(row=>row.teacher_announcements).filter(Boolean)
+   .filter(item=>!hidden.has(String(item.id)))
+   .sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
+  announcementQueue=rows.map(item=>({...item,student_id:user.id}));
+  showNextTeacherAnnouncement();
+ }catch(error){
+  console.warn("Teacher announcements are unavailable. Check the announcement SQL setup and student RLS policies:",error);
+ }
+}
+
 function setEmailVerifyStatus(message,type=""){
   const status=$("emailVerifyStatus");
   status.textContent=message;
@@ -932,6 +1029,8 @@ async function handleSignOut(){
     showNotice("Could not sign out. Please try again.","error");
   }
 }
+$("teacherAnnouncementClose")?.addEventListener("click",()=>closeTeacherAnnouncement());
+$("teacherAnnouncementNever")?.addEventListener("click",()=>closeTeacherAnnouncement({never:true}));
 $("sidebarSignOut").addEventListener("click",handleSignOut);
 $("settingsSignOut").addEventListener("click",handleSignOut);
 
@@ -939,6 +1038,9 @@ async function handleSession(authSession){
   if(signingOut)return;
   if(!authSession?.user){
     currentUser=null;
+    announcementsLoadedForUserId=null;
+    announcementQueue=[];
+    activeTeacherAnnouncement=null;
     location.replace("login.html");
     return;
   }
@@ -952,6 +1054,7 @@ async function handleSession(authSession){
   $("loadingScreen").hidden=true;$("app").hidden=false;
   await renderProfile(currentUser);
   await loadLiveSessions();
+  await loadTeacherAnnouncementsForLogin(currentUser);
   const route=location.pathname.split("/").pop().toLowerCase();
   const pageForFile={"user.html":"dashboard","sessions.html":"sessions","profile.html":"profile","settings.html":"settings"};
   showPage(pageForFile[route]||"dashboard");
