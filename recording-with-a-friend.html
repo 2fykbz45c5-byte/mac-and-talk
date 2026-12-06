@@ -1301,6 +1301,11 @@ a:focus-visible {
 .active-mode-bar h3{font-size:19px}
 @media(max-width:1000px){.mode-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.mode-options{grid-template-columns:1fr}.mode-option{min-height:0}.mode-picker-footer .studio-btn{width:100%}}
+.live-cover-thumb{width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin:8px 0 12px;background:#f1f4f8}
+.live-participant-list{display:grid;gap:9px;margin-top:14px}.live-participant-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px;border:1px solid #e5e9f0;border-radius:11px;background:#fff;font-size:12px}
+.live-participant-row .mic-state{font-weight:800;color:#18865a}.live-participant-row .mic-state.muted{color:#b42318}
+.live-participant-actions{display:flex;gap:6px;flex-wrap:wrap}.live-participant-actions button{border:0;border-radius:8px;padding:7px 9px;background:#10243e;color:#fff;font-size:11px;font-weight:750;cursor:pointer}
+.live-participant-actions button:disabled{opacity:.45;cursor:not-allowed}
 </style></head>
 
 <body data-creator-mode="friend">
@@ -1458,6 +1463,7 @@ a:focus-visible {
                 <!-- CREATOR STUDIO -->
                 <section class="page-panel active" id="studioPage">
                     <div class="studio-intro"><h2>🎙️ Creator Studio</h2><p>Record podcasts, host live conversations, or join an admin-assigned live with a friend. After your live ends, preview the recording and choose to publish it as a podcast or as a prerecorded live replay.</p></div>
+<div class="friend-invite-panel" id="studioPersonalCodePanel" style="margin-top:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>🔑 Your personal invitation code</h3><p style="margin:5px 0 0;color:var(--muted);font-size:12px">Share this code with friends so they can invite you to their own sessions.</p></div><div class="profile-invite-code-wrap"><strong id="studioInviteCode">Loading…</strong><button type="button" class="studio-btn yellow" id="copyStudioInviteCodeBtn" disabled>Copy code</button></div></div></div>
 <div class="mode-picker" id="modePicker">
   <div class="mode-picker-heading"><span class="mode-step">STEP 1 · CHOOSE YOUR MODE</span><h2>What would you like to do today?</h2><p>Select a mode before opening the recording or live controls.</p></div>
   <div class="mode-options" role="radiogroup" aria-label="Choose Creator Studio mode">
@@ -1513,6 +1519,7 @@ a:focus-visible {
                           <label>Start an admin-created scheduled session (optional)<select id="scheduledSessionSelect"><option value="">Create a new live session</option></select></label>
                           <label>Live title<input id="liveTitle" maxlength="100" required placeholder="e.g. English speaking club"></label>
                           <label>Description (optional)<textarea id="liveDescription" maxlength="500" placeholder="What will you talk about?"></textarea></label>
+<label>Live cover image (optional)<input id="liveCoverInput" type="file" accept="image/png,image/jpeg,image/webp"></label>
                           <div class="studio-actions"><button class="studio-btn yellow" id="startLiveBtn" type="submit">🔴 Start Live</button><button class="studio-btn danger" id="stopLiveBtn" type="button" hidden>■ End Live</button></div>
                         </form><div class="studio-status" id="liveStatus" role="status">Not live yet. Use headphones to reduce echo.</div>
                       </article>
@@ -1521,6 +1528,7 @@ a:focus-visible {
                         <form id="podcastForm" class="studio-form">
                           <label>Podcast title<input id="podcastTitle" maxlength="120" required placeholder="Episode title"></label>
                           <label>Description (optional)<textarea id="podcastDescription" maxlength="700" placeholder="Describe this episode"></textarea></label>
+<label>Podcast cover image (optional)<input id="podcastCoverInput" type="file" accept="image/png,image/jpeg,image/webp"></label>
                           <div class="studio-actions"><button class="studio-btn yellow" id="recordBtn" type="button">⏺️ Start Recording</button><button class="studio-btn danger" id="stopRecordBtn" type="button" hidden>■ Stop Recording</button><button class="studio-btn" id="publishPodcastBtn" type="submit" disabled>📤 Publish Podcast</button><button class="studio-btn" id="publishAsLiveBtn" type="button" disabled>▶ Publish as Prerecorded Live</button></div>
                         </form><div class="studio-status" id="recordStatus" role="status">Ready to record. Your browser may ask for microphone permission.</div><audio id="recordPreview" controls hidden style="width:100%;margin-top:12px"></audio>
                       </article>
@@ -1782,6 +1790,7 @@ a:focus-visible {
             session.status === "live" ? "Live now" : "Scheduled";
 
           top.append(emoji, tag);
+          if(session.cover_image_url){const cover=document.createElement("img");cover.className="live-cover-thumb";cover.src=session.cover_image_url;cover.alt="Live session cover";card.append(cover);}
 
           const title = document.createElement("h3");
           title.textContent = session.title || "Untitled session";
@@ -2058,6 +2067,17 @@ a:focus-visible {
          }
 
          function safeText(value) { return String(value || "").trim(); }
+          async function uploadCoverImage(file, folder) {
+            if (!file) return null;
+            if (!/^image\\/(png|jpeg|webp)$/.test(file.type)) throw new Error("Choose a PNG, JPG, or WebP image.");
+            if (file.size > 5 * 1024 * 1024) throw new Error("Cover images must be 5 MB or smaller.");
+            const ext = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+            const path = `${currentUser.id}/${folder}/${crypto.randomUUID()}.${ext}`;
+            const {error} = await supabase.storage.from("media-covers").upload(path,file,{contentType:file.type,upsert:false});
+            if (error) throw new Error("Cover image upload failed: " + error.message + ". Run the Mac&Talk media setup SQL.");
+            const {data} = supabase.storage.from("media-covers").getPublicUrl(path);
+            return data?.publicUrl || null;
+          }
 
          async function ensureLiveAudioMix(localMicStream = null) {
            if (!window.AudioContext && !window.webkitAudioContext) return null;
@@ -2107,7 +2127,7 @@ a:focus-visible {
            if (!grid) return;
            grid.replaceChildren();
            const { data, error } = await supabase.from("podcast_episodes")
-             .select("id,title,description,audio_path,audio_url,host_name,created_at,episode_type")
+             .select("id,title,description,audio_path,audio_url,cover_image_url,host_name,created_at,episode_type")
              .eq("published", true).order("created_at", { ascending: false }).limit(100);
            if (error) {
              console.error("Podcast library error:", error);
@@ -2122,6 +2142,7 @@ a:focus-visible {
              const card = document.createElement("article"); card.className = "podcast-card";
              const title = document.createElement("h3"); title.textContent = (episode.episode_type === "live_replay" ? "🔴 Live replay · " : "🎧 Podcast · ") + (episode.title || "Untitled podcast");
              const desc = document.createElement("p"); desc.textContent = episode.description || "No description provided.";
+             if(episode.cover_image_url){const cover=document.createElement("img");cover.className="live-cover-thumb";cover.src=episode.cover_image_url;cover.alt="Podcast cover";card.append(cover);}
              const audio = document.createElement("audio"); audio.controls = true; audio.preload = "none";
              let url = episode.audio_url;
              if (!url && episode.audio_path) {
@@ -2154,7 +2175,8 @@ a:focus-visible {
            const btn=$("startLiveBtn"); btn.disabled=true;
            try {
              if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone access requires HTTPS (your deployed Vercel website) or localhost.");
-             liveStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });
+             const liveCoverUrl = await uploadCoverImage($("liveCoverInput")?.files?.[0], "live-covers");
+              liveStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });
              // Mix the host microphone and remote presenter tracks so the replay contains both speakers.
              liveRecordingChunks = [];
              liveRecordingBlob = null;
@@ -2176,7 +2198,7 @@ a:focus-visible {
                const hostSet = sessionHostIds.get(scheduledId) || new Set([scheduledSession.owner_id].filter(Boolean));
                if (!hostSet.has(currentUser.id) && scheduledSession.owner_id !== currentUser.id && scheduledSession.host_user_id !== currentUser.id) throw new Error("Only a host selected by the admin can start this scheduled session. You are invited as a presenter; wait for the host to start it.");
                const presenterName = currentUser.user_metadata?.full_name || currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Mac&Talk member";
-               const result = await supabase.from("live_sessions").update({ status: "live", owner_id: currentUser.id, host_user_id: currentUser.id, host: presenterName, host_name: presenterName, updated_at: new Date().toISOString() })
+               const result = await supabase.from("live_sessions").update({ status: "live", owner_id: currentUser.id, host_user_id: currentUser.id, host: presenterName, host_name: presenterName, cover_image_url: liveCoverUrl || scheduledSession.cover_image_url || null, updated_at: new Date().toISOString() })
                  .eq("id", scheduledId).eq("status", "scheduled")
                  .select("id,title,description,status,host_user_id,owner_id").single();
                row = result.data; error = result.error;
@@ -2184,7 +2206,7 @@ a:focus-visible {
                const result = await supabase.from("live_sessions").insert({
                  title, description, host: currentUser.user_metadata?.full_name || currentUser.email?.split("@")[0] || "Mac&Talk member",
                  host_name: currentUser.user_metadata?.full_name || currentUser.email?.split("@")[0] || "Mac&Talk member",
-                 host_user_id: currentUser.id, owner_id: currentUser.id, emoji: "🎙️", status: "live", approved: true
+                 host_user_id: currentUser.id, owner_id: currentUser.id, emoji: "🎙️", status: "live", approved: true, cover_image_url: liveCoverUrl
                }).select("id,title,description,status,host_user_id,owner_id").single();
                row = result.data; error = result.error;
              }
@@ -2363,7 +2385,11 @@ a:focus-visible {
            titleLabel.style.cssText = "display:block;font-size:12px;font-weight:700;margin-top:15px";
            const titleInput = document.createElement("input"); titleInput.value = liveRecordingTitle || "Live recording"; titleInput.maxLength = 120;
            titleInput.style.cssText = "display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:11px;border:1px solid #d7deea;border-radius:9px"; titleLabel.append(titleInput);
-           const descLabel = document.createElement("label"); descLabel.textContent = "Description (optional)";
+           const coverLabel = document.createElement("label"); coverLabel.textContent = "Cover image (optional)";
+            coverLabel.style.cssText = "display:block;font-size:12px;font-weight:700;margin-top:12px";
+            const coverInput = document.createElement("input"); coverInput.type="file"; coverInput.accept="image/png,image/jpeg,image/webp";
+            coverInput.style.cssText = "display:block;width:100%;box-sizing:border-box;margin-top:7px"; coverLabel.append(coverInput);
+            const descLabel = document.createElement("label"); descLabel.textContent = "Description (optional)";
            descLabel.style.cssText = "display:block;font-size:12px;font-weight:700;margin-top:12px";
            const descInput = document.createElement("textarea"); descInput.value = liveRecordingDescription || ""; descInput.maxLength = 700; descInput.rows = 3;
            descInput.style.cssText = "display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:11px;border:1px solid #d7deea;border-radius:9px;resize:vertical"; descLabel.append(descInput);
@@ -2380,13 +2406,14 @@ a:focus-visible {
              let objectPath = null;
              try {
                const blob = liveRecordingBlob;
+               const coverUrl = await uploadCoverImage(coverInput.files?.[0],"podcast-covers");
                const ext = blob.type.includes("mp4") ? "m4a" : "webm";
                objectPath = `${currentUser.id}/${crypto.randomUUID()}.${ext}`;
                const contentType = blob.type.includes("mp4") ? "audio/mp4" : "audio/webm";
                const { error: uploadError } = await supabase.storage.from("podcasts").upload(objectPath, blob, { contentType, upsert: false });
                if (uploadError) throw new Error("Audio upload failed: " + uploadError.message);
                const name = currentUser.user_metadata?.full_name || currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Mac&Talk member";
-               const { error: insertError } = await supabase.from("podcast_episodes").insert({ host_user_id: currentUser.id, host_name: name, title: chosenTitle, description: safeText(descInput.value), audio_path: objectPath, published: true, episode_type: type });
+               const { error: insertError } = await supabase.from("podcast_episodes").insert({ host_user_id: currentUser.id, host_name: name, title: chosenTitle, description: safeText(descInput.value), audio_path: objectPath, cover_image_url: coverUrl, published: true, episode_type: type });
                if (insertError) throw new Error("Recording details could not be saved: " + insertError.message + ". Run the updated media SQL.");
                modal.remove(); liveRecordingBlob = null; liveRecordingChunks = [];
                if (liveRecordingPreviewUrl) URL.revokeObjectURL(liveRecordingPreviewUrl); liveRecordingPreviewUrl = null;
@@ -2405,7 +2432,7 @@ a:focus-visible {
              if (liveRecordingPreviewUrl) URL.revokeObjectURL(liveRecordingPreviewUrl); liveRecordingPreviewUrl = null;
              setStudioStatus("liveStatus", "Recording discarded. The live session remains ended and was not published.");
            };
-           actions.append(podcastBtn, replayBtn, privateBtn); box.append(h, p, audio, titleLabel, descLabel, actions, status); modal.append(box); document.body.append(modal);
+           actions.append(podcastBtn, replayBtn, privateBtn); box.append(h, p, audio, titleLabel, descLabel, coverLabel, actions, status); modal.append(box); document.body.append(modal);
          }
 
          async function startPodcastRecording() {
@@ -2441,14 +2468,16 @@ a:focus-visible {
            const btn = asPrerecordedLive ? $("publishAsLiveBtn") : $("publishPodcastBtn");
            const otherBtn = asPrerecordedLive ? $("publishPodcastBtn") : $("publishAsLiveBtn");
            btn.disabled=true; otherBtn.disabled=true; btn.textContent="Uploading…";
+           let coverUrl=null;
            try {
+             coverUrl=await uploadCoverImage($("podcastCoverInput")?.files?.[0],"podcast-covers");
              const ext=podcastBlob.type.includes("mp4")?"m4a":"webm";
              const path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;
              const uploadContentType=podcastBlob.type.includes("mp4")?"audio/mp4":"audio/webm";
              const {error:uploadError}=await supabase.storage.from("podcasts").upload(path,podcastBlob,{contentType:uploadContentType,upsert:false});
              if (uploadError) throw new Error("Audio upload failed: "+uploadError.message+". Check the podcasts storage bucket and policies.");
              const name=currentUser.user_metadata?.full_name || currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Mac&Talk member";
-             const {error:insertError}=await supabase.from("podcast_episodes").insert({host_user_id:currentUser.id,host_name:name,title,description:safeText($("podcastDescription").value),audio_path:path,published:true,episode_type:asPrerecordedLive?"live_replay":"podcast"});
+             const {error:insertError}=await supabase.from("podcast_episodes").insert({host_user_id:currentUser.id,host_name:name,title,description:safeText($("podcastDescription").value),audio_path:path,cover_image_url:coverUrl,published:true,episode_type:asPrerecordedLive?"live_replay":"podcast"});
              if (insertError) { await supabase.storage.from("podcasts").remove([path]); throw new Error("Podcast details could not be saved: "+insertError.message); }
              podcastBlob=null; podcastChunks=[]; $("recordPreview").hidden=true; $("podcastForm").reset();
              setStudioStatus("recordStatus", asPrerecordedLive ? "Published as a prerecorded live replay. It is not a real-time live stream; the public page must display episode_type = live_replay for it to appear in its Lives section." : "Published successfully! Your podcast is now available in the Podcast Library.");
@@ -2531,14 +2560,15 @@ a:focus-visible {
           friendInviteBtn.disabled=true; friendInviteStatus.textContent="Creating your scheduled live and sending the invitation…";
           try{
             const name=currentUser.user_metadata?.full_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Mac&Talk member";
-            const {data:sessionRow,error:sessionError}=await supabase.from("live_sessions").insert({title,description,host:name,host_name:name,host_user_id:currentUser.id,owner_id:currentUser.id,emoji:"🎙️",status:"scheduled",approved:true,scheduled_at:scheduledAt.toISOString()}).select("id,title,description,status,scheduled_at,owner_id,host_user_id").single();
+            const coverUrl=await uploadCoverImage($("liveCoverInput")?.files?.[0],"live-covers");
+            const {data:sessionRow,error:sessionError}=await supabase.from("live_sessions").insert({title,description,host:name,host_name:name,host_user_id:currentUser.id,owner_id:currentUser.id,emoji:"🎙️",status:"scheduled",approved:true,scheduled_at:scheduledAt.toISOString(),cover_image_url:coverUrl}).select("id,title,description,status,scheduled_at,owner_id,host_user_id,cover_image_url").single();
             if(sessionError) throw new Error("Could not create the scheduled live: "+sessionError.message+". Ensure live_sessions allows scheduled_at and scheduled-session inserts.");
             const inviteRows=selectedFriends.map(friend=>({session_id:sessionRow.id,user_id:friend.id}));
             const {error:inviteError}=await supabase.from("live_session_invitees").insert(inviteRows);
             if(inviteError) throw new Error("The live was scheduled, but one or more invitations could not be saved: "+inviteError.message+". Check live_session_invitees INSERT policy.");
             friendInviteStatus.textContent="Invitations sent to "+selectedFriends.length+" friend(s)! They should see the live in their Mac&Talk Notifications box.";
             showNotice("Scheduled live created and friend invited.");
-            $("friendLiveTitle").value=""; $("friendLiveDescription").value=""; selectedFriends=[]; renderSelectedFriends(); friendSearchInput.value=""; friendResults.replaceChildren();
+            $("friendLiveTitle").value=""; $("friendLiveDescription").value=""; if($("liveCoverInput")) $("liveCoverInput").value=""; selectedFriends=[]; renderSelectedFriends(); friendSearchInput.value=""; friendResults.replaceChildren();
             await loadLiveSessions(); await loadUpcomingLives();
           }catch(err){console.error(err);friendInviteStatus.textContent=err.message||"Could not send the invitation.";showNotice(err.message||"Could not send invitation.","error");}
           finally{friendInviteBtn.disabled=selectedFriends.length===0;}
@@ -2599,10 +2629,15 @@ async function loadMacTalkMemberId(user) {
             const code=String(Array.isArray(data)?data[0]?.invite_code||data[0]:data?.invite_code||data||"").toUpperCase();
             if(!/^MT-[A-Z0-9]{6}$/.test(code)) throw new Error("The server returned an invalid invitation code.");
             codeEl.textContent=code; copyBtn.disabled=false;
+            const studioCode=$("studioInviteCode"), studioCopy=$("copyStudioInviteCodeBtn");
+            if(studioCode) studioCode.textContent=code;
+            if(studioCopy){studioCopy.disabled=false;studioCopy.onclick=async()=>{try{await navigator.clipboard.writeText(code);studioCopy.textContent="Copied ✓";setTimeout(()=>studioCopy.textContent="Copy code",1800);}catch(_){studioCopy.textContent="Select and copy";}};}
             copyBtn.onclick=async()=>{try{await navigator.clipboard.writeText(code);copyBtn.textContent="Copied ✓";setTimeout(()=>copyBtn.textContent="Copy code",1800);}catch(_){copyBtn.textContent="Select and copy";}};
           } catch(error) {
             console.error("Personal invitation code:",error);
             codeEl.textContent="Setup required"; copyBtn.disabled=true;
+            if($("studioInviteCode")) $("studioInviteCode").textContent="Setup required";
+            if($("copyStudioInviteCodeBtn")) $("copyStudioInviteCodeBtn").disabled=true;
             const status=$("friendInviteStatus"); if(status) status.textContent="Personal invitation codes need the SQL setup in the companion file. "+(error.message||"");
           }
         }
