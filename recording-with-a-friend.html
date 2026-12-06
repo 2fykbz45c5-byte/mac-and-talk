@@ -1306,6 +1306,7 @@ a:focus-visible {
 .live-participant-row .mic-state{font-weight:800;color:#18865a}.live-participant-row .mic-state.muted{color:#b42318}
 .live-participant-actions{display:flex;gap:6px;flex-wrap:wrap}.live-participant-actions button{border:0;border-radius:8px;padding:7px 9px;background:#10243e;color:#fff;font-size:11px;font-weight:750;cursor:pointer}
 .live-participant-actions button:disabled{opacity:.45;cursor:not-allowed}
+.live-participant-row{flex-wrap:wrap}.live-participant-row>div:first-child{flex:1}
 </style></head>
 
 <body data-creator-mode="friend">
@@ -1630,6 +1631,8 @@ a:focus-visible {
 
       import { createClient } from
         "https://esm.sh/@supabase/supabase-js@2";
+      import { Room, RoomEvent, createLocalAudioTrack } from
+        "https://esm.sh/livekit-client@2?bundle";
 
       const SUPABASE_URL =
         "https://gprdmwjqgyrvqrgjkycc.supabase.co";
@@ -1664,14 +1667,17 @@ a:focus-visible {
       let sessionPresenterIds = new Map();
       let sessionHostIds = new Map();
       let activeLiveId = null;
-      let liveChannel = null;
       let liveStream = null;
       let liveAudioContext = null;
       let liveMixDestination = null;
       let liveMixSources = new Map();
-      let livePeers = new Map();
-      let listenerConnections = new Map();
       let isLiveHost = false;
+      let liveKitRoom = null;
+      let liveLocalTrack = null;
+      let liveRole = null;
+      let liveRoomModal = null;
+      let liveRoomSession = null;
+      let liveParticipantRefreshTimer = null;
 
       // =========================================
       // ERROR AND NOTICE HANDLING
@@ -2042,7 +2048,7 @@ a:focus-visible {
 
          // =========================================
          // CREATOR STUDIO: LIVE AUDIO + PODCASTS
-         // Live audio uses Supabase Realtime for WebRTC signaling.
+         // Live audio uses LiveKit Cloud for real-time audio rooms and server-enforced host moderation.
          // =========================================
          // Live recordings stay in this browser until the host chooses to publish them.
          let liveRecorder = null;
@@ -2166,187 +2172,79 @@ a:focus-visible {
            data.forEach(item => { const card=document.createElement("article"); card.className="session-card"; const h=document.createElement("h3"); h.textContent=item.title; const p=document.createElement("p"); p.textContent=item.description || ""; const f=document.createElement("div"); f.className="session-footer"; const st=document.createElement("span"); st.className="host"; st.textContent=item.status === "live" ? "🔴 Live now" : "Ended"; f.append(st); card.append(h,p,f); grid.append(card); });
          }
 
-         async function startLive(event) {
-           event.preventDefault();
-           if (activeLiveId) return;
-           const title = safeText($("liveTitle").value);
-           const description = safeText($("liveDescription").value);
-           if (!title) { setStudioStatus("liveStatus", "Please enter a live title.", true); return; }
-           const btn=$("startLiveBtn"); btn.disabled=true;
-           try {
-             if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone access requires HTTPS (your deployed Vercel website) or localhost.");
-             const liveCoverUrl = await uploadCoverImage($("liveCoverInput")?.files?.[0], "live-covers");
-              liveStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });
-             // Mix the host microphone and remote presenter tracks so the replay contains both speakers.
-             liveRecordingChunks = [];
-             liveRecordingBlob = null;
-             liveRecordingTitle = title;
-             liveRecordingDescription = description;
-             const mixedStream = await ensureLiveAudioMix(liveStream);
-             const streamToRecord = mixedStream?.getAudioTracks().length ? mixedStream : liveStream;
-             const liveMime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(t => MediaRecorder.isTypeSupported(t));
-             liveRecorder = liveMime ? new MediaRecorder(streamToRecord, { mimeType: liveMime }) : new MediaRecorder(streamToRecord);
-             liveRecorder.ondataavailable = e => { if (e.data?.size) liveRecordingChunks.push(e.data); };
-             liveRecorder.onstop = () => { liveRecordingBlob = new Blob(liveRecordingChunks, { type: liveRecorder?.mimeType || "audio/webm" }); };
-             liveRecordingStartedAt = Date.now();
-             liveRecorder.start(1000);
-             const scheduledId = $("scheduledSessionSelect")?.value || "";
-             let row, error;
-             if (scheduledId) {
-               const scheduledSession = loadedLiveSessions.find(item => item.id === scheduledId && item.assigned_to_me);
-               if (!scheduledSession) throw new Error("This session was not assigned to your account. Ask the admin to add you as host or presenter.");
-               const hostSet = sessionHostIds.get(scheduledId) || new Set([scheduledSession.owner_id].filter(Boolean));
-               if (!hostSet.has(currentUser.id) && scheduledSession.owner_id !== currentUser.id && scheduledSession.host_user_id !== currentUser.id) throw new Error("Only a host selected by the admin can start this scheduled session. You are invited as a presenter; wait for the host to start it.");
-               const presenterName = currentUser.user_metadata?.full_name || currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Mac&Talk member";
-               const result = await supabase.from("live_sessions").update({ status: "live", owner_id: currentUser.id, host_user_id: currentUser.id, host: presenterName, host_name: presenterName, cover_image_url: liveCoverUrl || scheduledSession.cover_image_url || null, updated_at: new Date().toISOString() })
-                 .eq("id", scheduledId).eq("status", "scheduled")
-                 .select("id,title,description,status,host_user_id,owner_id").single();
-               row = result.data; error = result.error;
-             } else {
-               const result = await supabase.from("live_sessions").insert({
-                 title, description, host: currentUser.user_metadata?.full_name || currentUser.email?.split("@")[0] || "Mac&Talk member",
-                 host_name: currentUser.user_metadata?.full_name || currentUser.email?.split("@")[0] || "Mac&Talk member",
-                 host_user_id: currentUser.id, owner_id: currentUser.id, emoji: "🎙️", status: "live", approved: true, cover_image_url: liveCoverUrl
-               }).select("id,title,description,status,host_user_id,owner_id").single();
-               row = result.data; error = result.error;
-             }
-             if (error) throw new Error("Could not start the live session: " + error.message + ". Check the media SQL policies and make sure the scheduled session is assigned to your account.");
-             activeLiveId = row.id;
-             isLiveHost = true;
-             liveChannel = supabase.channel(`live-room-${activeLiveId}`, { config: { broadcast: { self: false } } });
-             liveChannel.on("broadcast", { event: "signal" }, ({ payload }) => handleLiveSignal(payload).catch(err => console.error("Live signal:", err)));
-             const sub = await new Promise(resolve => {
-               let settled = false;
-               liveChannel.subscribe(status => { if (!settled && ["SUBSCRIBED","CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)) { settled = true; resolve(status); } });
-               setTimeout(() => { if (!settled) { settled = true; resolve("TIMED_OUT"); } }, 10000);
-             });
-             if (sub !== "SUBSCRIBED") throw new Error("Could not connect to live signaling (" + sub + "). Check Supabase Realtime is enabled.");
-             // Notify assigned presenters that the room is live.
-             await sendLiveSignal({kind:"join",from:currentUser.id,to:"*",session_id:activeLiveId});
-             $("startLiveBtn").hidden=true; $("stopLiveBtn").hidden=false;
-             setStudioStatus("liveStatus", `🔴 You are LIVE: ${title}. Keep this tab open while broadcasting. Listeners can join from Live Sessions.`);
-             showNotice("Your audio live is now active.");
-             await loadLiveSessions(); await loadMyLiveSessions();
-           } catch (err) {
-             console.error(err);
-             if (liveRecorder && liveRecorder.state !== "inactive") { try { liveRecorder.stop(); } catch (_) {} }
-             liveStream?.getTracks().forEach(t=>t.stop()); liveStream=null; activeLiveId=null; liveChannel=null; liveRecorder=null; isLiveHost=false;
-             setStudioStatus("liveStatus", err.message || "Could not start live.", true);
-           } finally { btn.disabled=false; }
-         }
-
-         async function sendLiveSignal(payload) {
-           if (!liveChannel) return;
-           await liveChannel.send({ type: "broadcast", event: "signal", payload });
-         }
-
-         async function handleLiveSignal(payload) {
-           if (!payload || payload.session_id && activeLiveId && payload.session_id !== activeLiveId) return;
-           const roomId = activeLiveId || [...listenerConnections.values()][0]?.sessionId;
-           if (!roomId || (payload.session_id && payload.session_id !== roomId)) return;
-           const peerId = payload.from;
-           if (!peerId || peerId === currentUser.id) return;
-           // Any active presenter offers their microphone to a newly joining presenter.
-           if (payload.kind === "join" && (payload.to === "*" || payload.to === currentUser.id) && liveStream && activeLiveId === roomId) {
-             if (livePeers.has(peerId)) return;
-             const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-             livePeers.set(peerId, pc);
-             liveStream.getTracks().forEach(track => pc.addTrack(track, liveStream));
-             pc.ontrack = event => attachPresenterAudio(peerId, event.streams[0]);
-             pc.onicecandidate = event => { if (event.candidate) sendLiveSignal({kind:"candidate",from:currentUser.id,to:peerId,candidate:event.candidate,session_id:roomId}); };
-             pc.onconnectionstatechange = () => { if (["failed","closed","disconnected"].includes(pc.connectionState)) { pc.close(); livePeers.delete(peerId); } };
-             const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
-             await sendLiveSignal({kind:"offer",from:currentUser.id,to:peerId,sdp:pc.localDescription,session_id:roomId});
-             return;
-           }
-           if (payload.to !== currentUser.id) return;
-           if (payload.kind === "offer") {
-             let state = listenerConnections.get(peerId);
-             if (!state) {
-               const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-               state = {pc, sessionId:roomId}; listenerConnections.set(peerId,state);
-               if (liveStream) liveStream.getTracks().forEach(track => pc.addTrack(track, liveStream));
-               pc.ontrack = event => attachPresenterAudio(peerId, event.streams[0]);
-               pc.onicecandidate = event => { if (event.candidate) sendLiveSignal({kind:"candidate",from:currentUser.id,to:peerId,candidate:event.candidate,session_id:roomId}); };
-             }
-             const pc=state.pc;
-             await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-             const answer=await pc.createAnswer(); await pc.setLocalDescription(answer);
-             await sendLiveSignal({kind:"answer",from:currentUser.id,to:peerId,sdp:pc.localDescription,session_id:roomId});
-           } else if (payload.kind === "answer") {
-             const pc=livePeers.get(peerId); if (pc && !pc.currentRemoteDescription) await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-           } else if (payload.kind === "candidate" && payload.candidate) {
-             const pc=livePeers.get(peerId) || listenerConnections.get(peerId)?.pc;
-             if (pc) { try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch(e) { console.warn("ICE candidate:",e); } }
-           }
-         }
-
-         function attachPresenterAudio(peerId, stream) {
-           let audio = document.getElementById("presenter-audio-" + peerId);
-           if (!audio) {
-             audio = document.createElement("audio"); audio.id = "presenter-audio-" + peerId; audio.autoplay = true; audio.playsInline = true; audio.muted = true; audio.hidden = true; document.body.append(audio);
-           }
-           audio.srcObject = stream;
-           addRemoteStreamToLiveMix(peerId, stream).catch(error => console.warn(error));
-           audio.play().catch(() => showNotice("A presenter connected. If you cannot hear them, click the page once and check your output device."));
-         }
-
-         async function joinLiveSession(session, asPresenter = false) {
-           if (!session?.id) throw new Error("This live session has no valid ID.");
-           if (session.status !== "live") throw new Error("This session has not started yet. Use Start this session if it is assigned to you.");
-           if (activeLiveId && activeLiveId !== session.id) throw new Error("Leave your current live session before joining another one.");
-           if (activeLiveId === session.id && liveStream) { showNotice("You are already connected to this live session."); return; }
-           if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone access requires HTTPS or localhost.");
-           const presenterIds = sessionPresenterIds.get(session.id) || new Set();
-           const canPresent = Boolean(session.assigned_to_me || session.owner_id === currentUser.id || session.host_user_id === currentUser.id);
-           if (asPresenter && !canPresent) throw new Error("The admin has not assigned you as a presenter for this session.");
-           const mic = canPresent ? await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false}) : null;
-           liveStream = mic; activeLiveId = session.id; isLiveHost = false;
-           await ensureLiveAudioMix(mic);
-           liveChannel = supabase.channel(`live-room-${session.id}`, {config:{broadcast:{self:false}}});
-           liveChannel.on("broadcast",{event:"signal"},({payload})=>handleLiveSignal(payload).catch(err=>console.error("Live signal:",err)));
-           const status = await new Promise(resolve => {
-             let settled = false;
-             liveChannel.subscribe(value => { if (!settled && ["SUBSCRIBED","CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(value)) { settled = true; resolve(value); } });
-             setTimeout(() => { if (!settled) { settled = true; resolve("TIMED_OUT"); } },10000);
+         async function requestLiveKitToken(sessionId) {
+           const { data, error } = await supabase.functions.invoke("livekit-room", {
+             body: { session_id: sessionId }
            });
-           if (status !== "SUBSCRIBED") { mic.getTracks().forEach(t=>t.stop()); liveStream=null; activeLiveId=null; await supabase.removeChannel(liveChannel); liveChannel=null; throw new Error("Could not join the live room: " + status); }
-           const modal=document.createElement("div"); modal.style.cssText="position:fixed;inset:0;z-index:1200;background:rgba(7,18,33,.76);display:grid;place-items:center;padding:18px";
-           const box=document.createElement("div"); box.style.cssText="width:min(100%,500px);background:white;border-radius:18px;padding:24px;color:#10243e";
-           const heading=document.createElement("h2"); heading.textContent="🎙️ Presenter room: " + session.title;
-           const info=document.createElement("p"); info.textContent=canPresent ? "Your microphone is on. Use headphones to reduce echo. Other assigned presenters can join this room." : "You are listening to this live session. Only admin-assigned presenters can use their microphones."; info.style.cssText="font-size:13px;color:#758195;margin:12px 0";
-           const audioArea=document.createElement("div"); audioArea.id="presenterAudioArea";
-           const leave=document.createElement("button"); leave.className="studio-btn danger"; leave.textContent="Leave session"; leave.style.marginTop="16px";
-           box.append(heading,info,audioArea,leave); modal.append(box); document.body.append(modal);
-           // Store the modal with the presenter session so ICE and offers can be handled from this channel.
-           listenerConnections.set("__modal__",{modal,sessionId:session.id});
-           const targets = new Set([session.owner_id || session.host_user_id, ...presenterIds]); targets.delete(currentUser.id); targets.delete(undefined); targets.delete(null);
-           for (const peerId of targets) await sendLiveSignal({kind:"join",from:currentUser.id,to:peerId,session_id:session.id});
-           // Presenter broadcasts to the room so other already-connected speakers can offer their audio too.
-           if (canPresent) await sendLiveSignal({kind:"join",from:currentUser.id,to:"*",session_id:session.id});
-           leave.onclick=async()=>{
-             modal.remove();
-             for (const [peerId,pc] of livePeers) { pc.close(); livePeers.delete(peerId); }
-             for (const [peerId,state] of listenerConnections) { if (peerId === "__modal__") continue; state.pc?.close(); listenerConnections.delete(peerId); }
-             document.querySelectorAll('[id^="presenter-audio-"]').forEach(el=>el.remove());
-             liveStream?.getTracks().forEach(track=>track.stop()); liveStream=null;
-             await closeLiveAudioMix();
-             if (liveChannel) await supabase.removeChannel(liveChannel); liveChannel=null; activeLiveId=null; isLiveHost=false;
-             listenerConnections.delete("__modal__"); showNotice("You left the presenter room.");
-           };
-           showNotice(canPresent ? "You joined as a presenter. Allow microphone access and use headphones." : "You joined the live as a listener.");
+           if (error) throw new Error("Could not obtain a secure LiveKit room token: " + (error.message || "Edge Function error"));
+           if (!data?.token || !data?.server_url) throw new Error(data?.error || "The livekit-room function returned an incomplete response.");
+           return data;
          }
 
-         async function stopLive() {
-           if (!activeLiveId) return;
-           const id = activeLiveId;
-           const stopButton = $("stopLiveBtn");
-           stopButton.disabled = true;
-           setStudioStatus("liveStatus", "Ending live and finalizing your private recording…");
-           try { const {error} = await supabase.from("live_sessions").update({status:"ended",updated_at:new Date().toISOString()}).eq("id",id); if (error) console.error("Could not mark live as ended:",error); } catch(e) { console.error(e); }
-           let recordingReady = Promise.resolve();
+         async function callLiveModeration(action, extra = {}) {
+           const { data, error } = await supabase.functions.invoke("livekit-moderate", {
+             body: { session_id: activeLiveId, action, ...extra }
+           });
+           if (error) throw new Error(data?.error || error.message || "Live moderation request failed.");
+           if (data?.error) throw new Error(data.error);
+           return data || {};
+         }
+
+         function safeDomId(value) {
+           return String(value || "participant").replace(/[^a-zA-Z0-9_-]/g, "_");
+         }
+
+         async function refreshLiveParticipants() {
+           if (!liveKitRoom || !activeLiveId || !liveRoomModal) return;
+           const list = liveRoomModal.querySelector("#liveParticipantList");
+           const status = liveRoomModal.querySelector("#liveParticipantStatus");
+           if (!list) return;
+           try {
+             const result = await callLiveModeration("list");
+             const participants = Array.isArray(result.participants) ? result.participants : [];
+             list.replaceChildren();
+             if (!participants.length) {
+               const empty = document.createElement("p"); empty.className = "studio-status";
+               empty.textContent = "No participants are visible yet."; list.append(empty);
+             }
+             participants.forEach(person => {
+               const row = document.createElement("div"); row.className = "live-participant-row";
+               const info = document.createElement("div"); info.style.minWidth = "0";
+               const name = document.createElement("strong");
+               name.textContent = person.name || person.identity || "Mac&Talk member";
+               const detail = document.createElement("div"); detail.style.cssText = "font-size:10px;color:#758195;margin-top:3px;overflow-wrap:anywhere";
+               detail.textContent = person.identity === currentUser.id ? "You" : (person.role === "host" ? "Host" : person.role === "presenter" ? "Invited presenter" : "Listener");
+               info.append(name, detail);
+               const right = document.createElement("div"); right.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end";
+               const mic = document.createElement("span");
+               mic.className = "mic-state" + (person.micMuted ? " muted" : "");
+               mic.textContent = person.hasMicrophone ? (person.micMuted ? "Mic muted" : "Mic on") : "Listening";
+               right.append(mic);
+               if (isLiveHost && person.identity !== currentUser.id && person.hasMicrophone) {
+                 const control = document.createElement("button"); control.type = "button";
+                 control.textContent = person.hostMuted ? "Allow mic" : "Mute";
+                 control.title = person.hostMuted ? "Allow this presenter to unmute" : "Mute this presenter";
+                 control.addEventListener("click", async () => {
+                   control.disabled = true;
+                   try {
+                     await callLiveModeration(person.hostMuted ? "unmute_participant" : "mute_participant", { target_identity: person.identity });
+                     await refreshLiveParticipants();
+                   } catch (e) { showNotice(e.message || "Could not change this microphone.", "error"); control.disabled = false; }
+                 });
+                 right.append(control);
+               }
+               row.append(info, right); list.append(row);
+             });
+             if (status) status.textContent = `${participants.length} participant(s) connected · Updated just now`;
+           } catch (e) {
+             if (status) status.textContent = e.message || "Participant list is temporarily unavailable.";
+           }
+         }
+
+         async function disconnectLiveKitRoom({ endedByHost = false } = {}) {
+           if (liveParticipantRefreshTimer) { clearInterval(liveParticipantRefreshTimer); liveParticipantRefreshTimer = null; }
            if (liveRecorder && liveRecorder.state !== "inactive") {
-             recordingReady = new Promise(resolve => {
+             await new Promise(resolve => {
                const recorder = liveRecorder;
                recorder.addEventListener("stop", () => {
                  liveRecordingBlob = new Blob(liveRecordingChunks, { type: recorder.mimeType || "audio/webm" });
@@ -2355,19 +2253,199 @@ a:focus-visible {
                try { recorder.stop(); } catch (_) { resolve(); }
              });
            }
-           await recordingReady;
-           livePeers.forEach(pc=>pc.close()); livePeers.clear();
-           for (const state of listenerConnections.values()) state.pc?.close(); listenerConnections.clear();
-           document.querySelectorAll('[id^="presenter-audio-"]').forEach(el=>el.remove());
-           liveStream?.getTracks().forEach(track=>track.stop()); liveStream=null;
-           await closeLiveAudioMix();
-           if (liveChannel) await supabase.removeChannel(liveChannel); liveChannel=null; activeLiveId=null; isLiveHost=false;
+           if (liveKitRoom) {
+             try { await liveKitRoom.disconnect(); } catch (e) { console.warn("LiveKit disconnect:", e); }
+           }
+           liveKitRoom = null; liveLocalTrack = null; liveStream = null;
+           liveRole = null; liveRoomSession = null; activeLiveId = null; isLiveHost = false;
            liveRecorder = null;
-           $("startLiveBtn").hidden=false; $("stopLiveBtn").hidden=true; stopButton.disabled = false;
-           setStudioStatus("liveStatus", "Live ended. Choose whether to publish your recording or keep it private.");
-           showNotice("Your live has ended."); await loadLiveSessions(); await loadMyLiveSessions();
-           if (liveRecordingBlob?.size) showLiveRecordingChoices();
-           else setStudioStatus("liveStatus", "Live ended, but no recording was captured. You can still record a podcast below.");
+           document.querySelectorAll('[id^="presenter-audio-"]').forEach(el => el.remove());
+           await closeLiveAudioMix();
+           if (liveRoomModal) { liveRoomModal.remove(); liveRoomModal = null; }
+           if ($("startLiveBtn")) $("startLiveBtn").hidden = false;
+           if ($("stopLiveBtn")) { $("stopLiveBtn").hidden = true; $("stopLiveBtn").disabled = false; }
+           if (endedByHost) {
+             setStudioStatus("liveStatus", "Live ended. Choose whether to publish your recording or keep it private.");
+             if (liveRecordingBlob?.size) showLiveRecordingChoices();
+             else setStudioStatus("liveStatus", "Live ended, but no recording was captured. You can still record a podcast below.");
+             await loadLiveSessions(); await loadMyLiveSessions();
+           }
+         }
+
+         function buildLiveRoomModal(session, role) {
+           const modal = document.createElement("div");
+           modal.style.cssText = "position:fixed;inset:0;z-index:1200;background:rgba(7,18,33,.78);display:grid;place-items:center;padding:16px;overflow:auto";
+           const box = document.createElement("section");
+           box.style.cssText = "width:min(100%,620px);max-height:94vh;overflow:auto;background:#fff;border-radius:20px;padding:23px;color:#10243e;box-shadow:0 20px 60px rgba(0,0,0,.28)";
+           const head = document.createElement("div"); head.style.cssText = "display:flex;align-items:flex-start;justify-content:space-between;gap:14px";
+           const titleWrap = document.createElement("div");
+           const title = document.createElement("h2"); title.textContent = "🎙️ " + (session.title || "Live session");
+           const roleLabel = document.createElement("p"); roleLabel.style.cssText = "margin-top:6px;color:#758195;font-size:12px";
+           roleLabel.textContent = role === "host" ? "You are the host · You control guest microphones" : role === "presenter" ? "Invited presenter · You control your own microphone" : "Listener · You can listen to the live conversation";
+           titleWrap.append(title, roleLabel);
+           const liveTag = document.createElement("span"); liveTag.textContent = "● LIVE"; liveTag.style.cssText = "white-space:nowrap;color:#18865a;background:#eaf8f0;border-radius:20px;padding:7px 10px;font-size:10px;font-weight:900";
+           head.append(titleWrap, liveTag);
+           const info = document.createElement("p"); info.style.cssText = "margin:14px 0;padding:12px;border-radius:11px;background:#f4f6fa;color:#53657d;font-size:12px;line-height:1.6";
+           info.textContent = role === "host" ? "Your microphone is ready. You can mute individual guests or manage all guest microphones below." : role === "presenter" ? "Your microphone is ready. The host may mute or allow your microphone at any time." : "You joined in listening mode. Only the host and invited presenters can speak.";
+           const controls = document.createElement("div"); controls.style.cssText = "display:flex;flex-wrap:wrap;gap:9px;margin:14px 0";
+           if (role === "host" || role === "presenter") {
+             const mic = document.createElement("button"); mic.type = "button"; mic.className = "studio-btn yellow"; mic.id = "liveOwnMicBtn"; mic.textContent = "🎙️ Mute my microphone";
+             mic.addEventListener("click", async () => {
+               if (!liveLocalTrack) return;
+               try {
+                 if (liveLocalTrack.isMuted) { await liveLocalTrack.unmute(); mic.textContent = "🎙️ Mute my microphone"; }
+                 else { await liveLocalTrack.mute(); mic.textContent = "🎙️ Unmute my microphone"; }
+               } catch (e) { showNotice(e.message || "Could not change your microphone.", "error"); }
+             });
+             controls.append(mic);
+           }
+           if (role === "host") {
+             const muteAll = document.createElement("button"); muteAll.type = "button"; muteAll.className = "studio-btn"; muteAll.textContent = "Mute all guests";
+             muteAll.addEventListener("click", async () => { muteAll.disabled = true; try { await callLiveModeration("mute_all"); await refreshLiveParticipants(); showNotice("All guest microphones were muted."); } catch(e) { showNotice(e.message,"error"); } finally { muteAll.disabled = false; } });
+             const unmuteAll = document.createElement("button"); unmuteAll.type = "button"; unmuteAll.className = "studio-btn"; unmuteAll.textContent = "Allow muted guests";
+             unmuteAll.addEventListener("click", async () => { unmuteAll.disabled = true; try { await callLiveModeration("unmute_all"); await refreshLiveParticipants(); showNotice("Guests muted by the host can speak again."); } catch(e) { showNotice(e.message,"error"); } finally { unmuteAll.disabled = false; } });
+             controls.append(muteAll, unmuteAll);
+           }
+           const participantsHeading = document.createElement("h3"); participantsHeading.textContent = "Participants"; participantsHeading.style.cssText = "font-size:15px;margin:18px 0 8px";
+           const participantStatus = document.createElement("p"); participantStatus.id = "liveParticipantStatus"; participantStatus.style.cssText = "font-size:11px;color:#758195;margin-bottom:8px"; participantStatus.textContent = "Loading participants…";
+           const participantList = document.createElement("div"); participantList.id = "liveParticipantList"; participantList.className = "live-participant-list";
+           const footer = document.createElement("div"); footer.style.cssText = "display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid #e5e9f0";
+           const leave = document.createElement("button"); leave.type = "button"; leave.className = "studio-btn danger"; leave.textContent = role === "host" ? "End live and leave" : "Leave session";
+           leave.addEventListener("click", async () => {
+             if (role === "host") {
+               if (!confirm("End this live session for everyone?")) return;
+               leave.disabled = true;
+               try {
+                 const { error } = await supabase.from("live_sessions").update({ status:"ended", updated_at:new Date().toISOString() }).eq("id", activeLiveId);
+                 if (error) throw error;
+                 await disconnectLiveKitRoom({ endedByHost:true });
+                 showNotice("Your live has ended.");
+               } catch (e) { showNotice(e.message || "Could not end the live.", "error"); leave.disabled = false; }
+             } else {
+               await disconnectLiveKitRoom(); showNotice("You left the live room.");
+             }
+           });
+           footer.append(leave);
+           box.append(head, info, controls, participantsHeading, participantStatus, participantList, footer);
+           modal.append(box); document.body.append(modal); liveRoomModal = modal;
+         }
+
+         async function openLiveKitRoom(session, { starting = false } = {}) {
+           if (!session?.id) throw new Error("This live session has no valid ID.");
+           if (activeLiveId && activeLiveId !== session.id) throw new Error("Leave your current live session before joining another one.");
+           if (activeLiveId === session.id && liveKitRoom) { showNotice("You are already connected to this live session."); return; }
+           if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error("Microphone access requires HTTPS or localhost.");
+           const credentials = await requestLiveKitToken(session.id);
+           liveRole = credentials.role || "listener";
+           activeLiveId = session.id; liveRoomSession = session;
+           liveKitRoom = new Room({ adaptiveStream: true, dynacast: true });
+           liveKitRoom.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+             try {
+               const audio = track.attach(); audio.id = "presenter-audio-" + safeDomId(participant.identity); audio.autoplay = true; audio.playsInline = true; audio.hidden = true; document.body.append(audio);
+               if (track.mediaStreamTrack) addRemoteStreamToLiveMix(participant.identity, new MediaStream([track.mediaStreamTrack])).catch(console.warn);
+             } catch (e) { console.warn("Could not attach LiveKit audio:", e); }
+             refreshLiveParticipants();
+           });
+           liveKitRoom.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
+             try { track.detach().forEach(el => el.remove()); } catch (_) {}
+             refreshLiveParticipants();
+           });
+           liveKitRoom.on(RoomEvent.ParticipantConnected, refreshLiveParticipants);
+           liveKitRoom.on(RoomEvent.ParticipantDisconnected, refreshLiveParticipants);
+           liveKitRoom.on(RoomEvent.TrackMuted, refreshLiveParticipants);
+           liveKitRoom.on(RoomEvent.TrackUnmuted, refreshLiveParticipants);
+           liveKitRoom.on(RoomEvent.Disconnected, () => { if (liveRoomModal) { const p = liveRoomModal.querySelector("#liveParticipantStatus"); if (p) p.textContent = "Disconnected from the live room."; } });
+           try {
+             await liveKitRoom.connect(credentials.server_url, credentials.token);
+             if (liveRole === "host" || liveRole === "presenter") {
+               liveLocalTrack = await createLocalAudioTrack({ echoCancellation:true, noiseSuppression:true, autoGainControl:true });
+               await liveKitRoom.localParticipant.publishTrack(liveLocalTrack);
+               liveStream = new MediaStream([liveLocalTrack.mediaStreamTrack]);
+               await ensureLiveAudioMix(liveStream);
+             }
+             isLiveHost = liveRole === "host";
+             if (isLiveHost) {
+               liveRecordingChunks = []; liveRecordingBlob = null;
+               liveRecordingTitle = session.title || "Live recording";
+               liveRecordingDescription = session.description || "";
+               const mixedStream = await ensureLiveAudioMix(liveStream);
+               const streamToRecord = mixedStream?.getAudioTracks().length ? mixedStream : liveStream;
+               const liveMime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(t => MediaRecorder.isTypeSupported(t));
+               liveRecorder = liveMime ? new MediaRecorder(streamToRecord, { mimeType:liveMime }) : new MediaRecorder(streamToRecord);
+               liveRecorder.ondataavailable = e => { if (e.data?.size) liveRecordingChunks.push(e.data); };
+               liveRecorder.start(1000);
+             }
+             buildLiveRoomModal(session, liveRole);
+             await refreshLiveParticipants();
+             liveParticipantRefreshTimer = setInterval(refreshLiveParticipants, 6000);
+             if (starting) {
+               $("startLiveBtn").hidden = true; $("stopLiveBtn").hidden = false;
+               setStudioStatus("liveStatus", `🔴 You are LIVE: ${session.title}. Your room is powered by LiveKit.`);
+               showNotice("Your LiveKit audio live is now active.");
+               await loadLiveSessions(); await loadMyLiveSessions();
+             } else {
+               showNotice(liveRole === "listener" ? "You joined as a listener." : liveRole === "host" ? "You joined as the host." : "You joined as an invited presenter.");
+             }
+           } catch (error) {
+             try { await liveKitRoom?.disconnect(); } catch (_) {}
+             liveKitRoom = null; liveLocalTrack = null; liveStream = null; activeLiveId = null; liveRole = null; liveRoomSession = null;
+             await closeLiveAudioMix();
+             throw error;
+           }
+         }
+
+         async function startLive(event) {
+           event.preventDefault();
+           if (activeLiveId) return;
+           const title = safeText($("liveTitle").value);
+           const description = safeText($("liveDescription").value);
+           if (!title) { setStudioStatus("liveStatus", "Please enter a live title.", true); return; }
+           const btn = $("startLiveBtn"); btn.disabled = true;
+           try {
+             const liveCoverUrl = await uploadCoverImage($("liveCoverInput")?.files?.[0], "live-covers");
+             const scheduledId = $("scheduledSessionSelect")?.value || "";
+             let row, error;
+             if (scheduledId) {
+               const scheduledSession = loadedLiveSessions.find(item => item.id === scheduledId && item.assigned_to_me);
+               if (!scheduledSession) throw new Error("This session was not assigned to your account. Ask the admin to add you as host or presenter.");
+               const hostSet = sessionHostIds.get(scheduledId) || new Set([scheduledSession.owner_id].filter(Boolean));
+               if (!hostSet.has(currentUser.id) && scheduledSession.owner_id !== currentUser.id && scheduledSession.host_user_id !== currentUser.id) throw new Error("Only an assigned host can start this session. Invited presenters must wait for the host.");
+               const presenterName = currentUser.user_metadata?.full_name || currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Mac&Talk member";
+               const result = await supabase.from("live_sessions").update({ status:"live", owner_id:currentUser.id, host_user_id:currentUser.id, host:presenterName, host_name:presenterName, cover_image_url:liveCoverUrl || scheduledSession.cover_image_url || null, updated_at:new Date().toISOString() }).eq("id",scheduledId).eq("status","scheduled").select("id,title,description,status,host_user_id,owner_id,approved").single();
+               row = result.data; error = result.error;
+             } else {
+               const presenterName = currentUser.user_metadata?.full_name || currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Mac&Talk member";
+               const result = await supabase.from("live_sessions").insert({ title, description, host:presenterName, host_name:presenterName, host_user_id:currentUser.id, owner_id:currentUser.id, emoji:"🎙️", status:"live", approved:true, cover_image_url:liveCoverUrl }).select("id,title,description,status,host_user_id,owner_id,approved").single();
+               row = result.data; error = result.error;
+             }
+             if (error) throw new Error("Could not start the live session: " + error.message + ". Check your live_sessions insert/update policies.");
+             await openLiveKitRoom(row, { starting:true });
+           } catch (err) {
+             console.error(err);
+             setStudioStatus("liveStatus", err.message || "Could not start live.", true);
+             if (activeLiveId) {
+               try { await supabase.from("live_sessions").update({status:"ended",updated_at:new Date().toISOString()}).eq("id",activeLiveId); } catch (_) {}
+               await disconnectLiveKitRoom();
+             }
+           } finally { btn.disabled = false; }
+         }
+
+         async function joinLiveSession(session, asPresenter = false) {
+           if (!session?.id) throw new Error("This live session has no valid ID.");
+           if (session.status !== "live") throw new Error("This session has not started yet.");
+           await openLiveKitRoom(session, { starting:false });
+         }
+
+         async function stopLive() {
+           if (!activeLiveId || !isLiveHost) return;
+           if (!confirm("End this live session for everyone?")) return;
+           const stopButton = $("stopLiveBtn"); if (stopButton) stopButton.disabled = true;
+           try {
+             const { error } = await supabase.from("live_sessions").update({status:"ended",updated_at:new Date().toISOString()}).eq("id",activeLiveId);
+             if (error) throw error;
+             await disconnectLiveKitRoom({endedByHost:true});
+             showNotice("Your live has ended.");
+           } catch (e) { console.error(e); showNotice(e.message || "Could not end the live.", "error"); if (stopButton) stopButton.disabled = false; }
          }
 
          function showLiveRecordingChoices() {
