@@ -999,6 +999,10 @@ a:focus-visible {
 .podcast-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.podcast-card h3{font-size:15px;margin-bottom:7px;overflow-wrap:anywhere}.podcast-card p{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px}.podcast-card audio{width:100%;height:38px}.podcast-meta{font-size:11px;color:var(--muted);margin-top:10px}.studio-intro{padding:22px 24px;border-radius:16px;background:linear-gradient(120deg,#10243e,#23476d);color:#fff;margin-bottom:20px}.studio-intro p{color:#d8e1ed;font-size:13px;line-height:1.7;margin-top:8px;max-width:780px}
 @media(max-width:760px){.studio-grid,.podcast-grid{grid-template-columns:1fr}.studio-card,.podcast-card{padding:18px}}
 
+.friend-code-entry{display:flex;align-items:stretch;gap:0}.friend-code-prefix{display:flex;align-items:center;padding:0 12px;border:1px solid #dce2eb;border-right:0;border-radius:10px 0 0 10px;background:#f3f6fa;color:#10243e;font-size:13px;font-weight:800}.friend-code-entry input{min-width:0;border-radius:0!important;text-transform:uppercase;letter-spacing:1.5px;font-weight:800}.friend-code-entry button{border-radius:0 10px 10px 0;white-space:nowrap}.friend-code-help{display:block;color:#758195;font-size:11px;line-height:1.6;font-weight:400}.friend-selected-list{display:grid;gap:8px;margin-top:10px}.friend-selected-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #dce7df;border-radius:10px;background:#f4fbf6;font-size:12px}.friend-selected-item button{border:0;background:transparent;color:#b42318;font-weight:800;cursor:pointer}.profile-invite-code-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.profile-invite-code-wrap strong{font-size:16px;letter-spacing:1.5px}.invite-code-profile-row{grid-template-columns:150px minmax(0,1fr)}.invite-code-profile-row small{grid-column:2;color:#758195;font-size:11px}.friend-invite-grid label{min-width:0}
+@media(max-width:520px){.friend-code-entry{flex-wrap:wrap;gap:7px}.friend-code-prefix{border:1px solid #dce2eb;border-radius:9px 0 0 9px}.friend-code-entry input{flex:1}.friend-code-entry button{width:100%;border-radius:9px}.invite-code-profile-row{grid-template-columns:1fr}.invite-code-profile-row small{grid-column:1}}
+
+
 
 /* Shared Mac&Talk notifications */
 .notification-wrap{position:relative}
@@ -1470,10 +1474,11 @@ a:focus-visible {
 
                     <section class="friend-invite-panel" id="friendInvitePanel" data-mode-section="friend" aria-labelledby="friendInviteHeading">
                       <h3 id="friendInviteHeading">👥 Invite a friend & plan a live</h3>
-                      <p>Search by Mac&Talk member ID or username. Choose the right account, set a future date and time, and send an invitation that appears in your friend's Notifications box.</p>
+                      <p>Ask your friends for their personal invitation code. Enter only the six characters after <strong>MT-</strong> (for example, enter <strong>K7P4X9</strong>, not MT-K7P4X9). Add as many friends as you like, then schedule your live.</p>
                       <div class="friend-invite-grid">
-                        <label>Find your friend by ID or username
-                          <input id="friendSearchInput" type="search" autocomplete="off" placeholder="e.g. @alex or MT-1024" maxlength="100" />
+                        <label>Friend invitation code (without MT-)
+                          <div class="friend-code-entry"><span class="friend-code-prefix" aria-hidden="true">MT-</span><input id="friendSearchInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7P4X9" maxlength="6" aria-describedby="friendCodeHelp" /><button type="button" class="studio-btn" id="addFriendCodeBtn">＋ Add friend</button></div>
+                          <small id="friendCodeHelp" class="friend-code-help">Enter exactly 6 letters or numbers. The MT- prefix is added automatically.</small>
                         </label>
                         <label>Live title
                           <input id="friendLiveTitle" maxlength="100" placeholder="e.g. English speaking club" />
@@ -1487,6 +1492,7 @@ a:focus-visible {
                       </div>
                       <div id="friendSearchResults" class="friend-search-results" aria-live="polite"></div>
                       <div id="friendSelected" class="friend-selected" hidden></div>
+                      <div id="selectedFriendsList" class="friend-selected-list" aria-live="polite"></div>
                       <div class="studio-actions" style="margin-top:14px"><button type="button" class="studio-btn yellow" id="sendFriendInviteBtn" disabled>📨 Create scheduled live & send invite</button></div>
                       <p id="friendInviteStatus" class="friend-invite-status" role="status">Search for a member to select who you want to invite.</p>
                       <div class="upcoming-lives"><h3>📅 Coming Up — Your future lives</h3><div id="upcomingLivesList" class="upcoming-live-list"><div class="empty-state">Loading your scheduled lives…</div></div></div>
@@ -1567,8 +1573,13 @@ a:focus-visible {
                         </div>
 
                         <div class="profile-row">
-                            <span>User ID</span>
+                            <span>Mac&Talk Member ID</span>
                             <strong id="profileUid">—</strong>
+                        </div>
+                        <div class="profile-row invite-code-profile-row">
+                            <span>My personal invitation code</span>
+                            <div class="profile-invite-code-wrap"><strong id="profileInviteCode">Generating…</strong><button type="button" class="studio-btn yellow" id="copyInviteCodeBtn" disabled>Copy code</button></div>
+                            <small class="friend-code-help">Share this code only with people you want to invite. The MT- prefix is part of the displayed code.</small>
                         </div>
                     </div>
                 </section>
@@ -2449,10 +2460,11 @@ a:focus-visible {
          $("refreshAssignedSessionsBtn")?.addEventListener("click", () => loadLiveSessions().then(loadUpcomingLives).catch(err => showNotice(err.message || "Could not refresh sessions.", "error")));
 
         // Friend lookup, scheduled invitations, and the user's upcoming live list.
-        let selectedFriend = null;
-        let friendSearchTimer = null;
+        let selectedFriends = [];
         const friendSearchInput = $("friendSearchInput");
         const friendResults = $("friendSearchResults");
+        const selectedFriendsList = $("selectedFriendsList");
+        const addFriendCodeBtn = $("addFriendCodeBtn");
         const friendInviteStatus = $("friendInviteStatus");
         const friendInviteBtn = $("sendFriendInviteBtn");
         const friendDateInput = $("friendLiveDate");
@@ -2462,48 +2474,39 @@ a:focus-visible {
           friendDateInput.min = new Date(Date.now() + 5 * 60 * 1000).toISOString().slice(0,16);
           friendDateInput.value = new Date(soon.getTime() - soon.getTimezoneOffset()*60000).toISOString().slice(0,16);
         }
-        function friendDisplayName(profile) {
-          return profile.full_name || profile.display_name || profile.username || profile.name || profile.email || profile.mac_talk_id || "Mac&Talk member";
-        }
-        function renderFriendResults(profiles, query) {
-          friendResults.replaceChildren();
-          if (!profiles.length) {
-            const msg=document.createElement("p"); msg.className="friend-invite-status";
-            msg.textContent=query ? "No matching member found. Check the spelling or member ID." : "Type at least 2 characters to search.";
-            friendResults.append(msg); return;
-          }
-          profiles.slice(0,8).forEach(profile=>{
-            const row=document.createElement("div"); row.className="friend-search-result";
-            const info=document.createElement("div"); const name=document.createElement("strong"); name.textContent=friendDisplayName(profile);
-            const detail=document.createElement("small"); detail.textContent=[profile.username ? "@"+String(profile.username).replace(/^@/,'') : "", profile.mac_talk_id || ""].filter(Boolean).join(" · ") || "Mac&Talk member";
-            info.append(name,detail); const choose=document.createElement("button"); choose.type="button"; choose.textContent=selectedFriend?.id===profile.id ? "Selected ✓" : "Invite";
-            choose.addEventListener("click",()=>{
-              selectedFriend=profile; $("friendSelected").hidden=false; $("friendSelected").textContent="Selected friend: "+friendDisplayName(profile);
-              friendInviteBtn.disabled=false; renderFriendResults(profiles,query); friendInviteStatus.textContent="Ready to schedule a live with this member.";
-            }); row.append(info,choose); friendResults.append(row);
+        function renderSelectedFriends() {
+          selectedFriendsList.replaceChildren();
+          selectedFriends.forEach(friend => {
+            const row=document.createElement("div"); row.className="friend-selected-item";
+            const label=document.createElement("span"); label.textContent=friend.name+" · "+friend.code;
+            const remove=document.createElement("button"); remove.type="button"; remove.textContent="Remove";
+            remove.addEventListener("click",()=>{selectedFriends=selectedFriends.filter(x=>x.id!==friend.id);renderSelectedFriends();friendInviteBtn.disabled=selectedFriends.length===0;});
+            row.append(label,remove); selectedFriendsList.append(row);
           });
+          if (!selectedFriends.length) { const hint=document.createElement("small"); hint.className="friend-code-help"; hint.textContent="No friends added yet."; selectedFriendsList.append(hint); }
+          friendInviteBtn.disabled=selectedFriends.length===0;
         }
-        async function searchFriendProfiles(raw) {
-          const query=String(raw||"").trim().replace(/^@/,"");
-          selectedFriend=null; $("friendSelected").hidden=true; friendInviteBtn.disabled=true;
-          if(query.length<2){renderFriendResults([],"");return;}
-          friendResults.replaceChildren(); const loading=document.createElement("p"); loading.className="friend-invite-status"; loading.textContent="Searching members…"; friendResults.append(loading);
-          // Profile SELECT access is governed by Supabase RLS. Search common public profile fields without assuming every field exists.
-          const {data,error}=await supabase.from("profiles").select("*").limit(200);
-          if(error){renderFriendResults([],query);friendInviteStatus.textContent="Member search is not enabled yet: "+error.message+". Check the profiles SELECT policy.";return;}
-          const needle=query.toLowerCase();
-          const matches=(data||[]).map(profile=>{
-            const uid=profile.user_id || profile.auth_user_id || profile.id;
-            const username=String(profile.username||profile.user_name||profile.handle||"").replace(/^@/,"");
-            const memberId=String(profile.mac_talk_id||profile.member_id||profile.public_id||"");
-            const display=friendDisplayName(profile);
-            return {...profile,id:uid,username,mac_talk_id:memberId,_match:[username,memberId,display,profile.email].some(v=>String(v||"").toLowerCase().includes(needle))};
-          }).filter(profile=>profile.id && profile.id!==currentUser?.id && profile._match);
-          renderFriendResults(matches,query);
+        async function addFriendByCode() {
+          const typed=String(friendSearchInput.value||"").trim().toUpperCase().replace(/^MT-/,"").replace(/\s+/g,"");
+          if(!/^[A-Z0-9]{6}$/.test(typed)){friendInviteStatus.textContent="Enter the 6-character code only, without MT-.";friendSearchInput.focus();return;}
+          addFriendCodeBtn.disabled=true; friendInviteStatus.textContent="Checking invitation code…";
+          try {
+            const {data,error}=await supabase.rpc("lookup_friend_by_invite_code",{p_code:"MT-"+typed});
+            if(error) throw new Error("Invitation-code lookup is not configured yet. Run the Mac&Talk invitation-code SQL setup. "+error.message);
+            const found=Array.isArray(data)?data[0]:data;
+            if(!found?.user_id) throw new Error("No Mac&Talk member was found for that code.");
+            if(found.user_id===currentUser.id) throw new Error("You cannot invite your own account.");
+            if(selectedFriends.some(x=>x.id===found.user_id)) throw new Error("This friend is already on your invitation list.");
+            selectedFriends.push({id:found.user_id,name:found.display_name||"Mac&Talk member",code:"MT-"+typed});
+            renderSelectedFriends(); friendSearchInput.value=""; friendResults.replaceChildren();
+            friendInviteStatus.textContent="Friend added. You can enter another code to invite more people.";
+          } catch(error) { friendInviteStatus.textContent=error.message||"Could not validate this invitation code."; }
+          finally { addFriendCodeBtn.disabled=false; }
         }
-        friendSearchInput?.addEventListener("input",()=>{
-          clearTimeout(friendSearchTimer); friendSearchTimer=setTimeout(()=>searchFriendProfiles(friendSearchInput.value).catch(err=>{console.error(err);friendInviteStatus.textContent="Could not search members. Please try again.";}),300);
-        });
+        addFriendCodeBtn?.addEventListener("click",addFriendByCode);
+        renderSelectedFriends();
+        friendSearchInput?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();addFriendByCode();}});
+        friendSearchInput?.addEventListener("input",()=>{friendSearchInput.value=friendSearchInput.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);});
         async function loadUpcomingLives() {
           const container=$("upcomingLivesList"); if(!container || !currentUser) return;
           const {data:owned,error:ownedError}=await supabase.from("live_sessions").select("*").in("status",["scheduled"]).or(`owner_id.eq.${currentUser.id},host_user_id.eq.${currentUser.id}`).order("scheduled_at",{ascending:true}).limit(30);
@@ -2516,11 +2519,11 @@ a:focus-visible {
           }
           const all=[...(owned||[]),...invited].filter((x,i,a)=>a.findIndex(y=>String(y.id)===String(x.id))===i).filter(x=>!x.scheduled_at || new Date(x.scheduled_at)>new Date()).sort((a,b)=>new Date(a.scheduled_at||0)-new Date(b.scheduled_at||0));
           container.replaceChildren();
-          if(!all.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="No upcoming lives yet. Search for a friend above to plan one.";container.append(empty);return;}
+          if(!all.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="No upcoming lives yet. Add a friend by invitation code above to plan one.";container.append(empty);return;}
           all.forEach(session=>{const card=document.createElement("article");card.className="upcoming-live-card";const tag=document.createElement("span");tag.className="upcoming-tag";tag.textContent="UPCOMING LIVE";const title=document.createElement("h4");title.textContent=session.title||"Untitled live";const when=document.createElement("p");when.textContent=session.scheduled_at?new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(session.scheduled_at)):"Time not set";const desc=document.createElement("p");desc.textContent=session.description||"Scheduled Mac&Talk conversation";card.append(tag,title,when,desc);container.append(card);});
         }
         friendInviteBtn?.addEventListener("click",async()=>{
-          if(!selectedFriend){friendInviteStatus.textContent="Search and select a friend first.";return;}
+          if(!selectedFriends.length){friendInviteStatus.textContent="Add at least one friend using their invitation code.";return;}
           const title=safeText($("friendLiveTitle").value); const rawDate=friendDateInput?.value; const description=safeText($("friendLiveDescription").value);
           const scheduledAt=rawDate?new Date(rawDate):null;
           if(!title){friendInviteStatus.textContent="Enter a title for your live.";return;}
@@ -2530,14 +2533,15 @@ a:focus-visible {
             const name=currentUser.user_metadata?.full_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Mac&Talk member";
             const {data:sessionRow,error:sessionError}=await supabase.from("live_sessions").insert({title,description,host:name,host_name:name,host_user_id:currentUser.id,owner_id:currentUser.id,emoji:"🎙️",status:"scheduled",approved:true,scheduled_at:scheduledAt.toISOString()}).select("id,title,description,status,scheduled_at,owner_id,host_user_id").single();
             if(sessionError) throw new Error("Could not create the scheduled live: "+sessionError.message+". Ensure live_sessions allows scheduled_at and scheduled-session inserts.");
-            const {error:inviteError}=await supabase.from("live_session_invitees").insert({session_id:sessionRow.id,user_id:selectedFriend.id});
-            if(inviteError) throw new Error("The live was scheduled, but the invitation could not be saved: "+inviteError.message+". Check live_session_invitees INSERT policy.");
-            friendInviteStatus.textContent="Invitation sent! Your friend should see it in their Mac&Talk Notifications box. The live is listed under Coming Up.";
+            const inviteRows=selectedFriends.map(friend=>({session_id:sessionRow.id,user_id:friend.id}));
+            const {error:inviteError}=await supabase.from("live_session_invitees").insert(inviteRows);
+            if(inviteError) throw new Error("The live was scheduled, but one or more invitations could not be saved: "+inviteError.message+". Check live_session_invitees INSERT policy.");
+            friendInviteStatus.textContent="Invitations sent to "+selectedFriends.length+" friend(s)! They should see the live in their Mac&Talk Notifications box.";
             showNotice("Scheduled live created and friend invited.");
-            $("friendLiveTitle").value=""; $("friendLiveDescription").value=""; selectedFriend=null; $("friendSelected").hidden=true; friendSearchInput.value=""; friendResults.replaceChildren();
+            $("friendLiveTitle").value=""; $("friendLiveDescription").value=""; selectedFriends=[]; renderSelectedFriends(); friendSearchInput.value=""; friendResults.replaceChildren();
             await loadLiveSessions(); await loadUpcomingLives();
           }catch(err){console.error(err);friendInviteStatus.textContent=err.message||"Could not send the invitation.";showNotice(err.message||"Could not send invitation.","error");}
-          finally{friendInviteBtn.disabled=!selectedFriend;}
+          finally{friendInviteBtn.disabled=selectedFriends.length===0;}
         });
 
         $("scheduledSessionSelect").addEventListener("change", async event => {
@@ -2585,6 +2589,24 @@ async function loadMacTalkMemberId(user) {
 }
 
 
+        async function loadPersonalInviteCode(user) {
+          const codeEl=$("profileInviteCode"), copyBtn=$("copyInviteCodeBtn");
+          if(!codeEl || !user?.id) return;
+          codeEl.textContent="Generating…";
+          try {
+            const {data,error}=await supabase.rpc("ensure_my_invite_code");
+            if(error) throw error;
+            const code=String(Array.isArray(data)?data[0]?.invite_code||data[0]:data?.invite_code||data||"").toUpperCase();
+            if(!/^MT-[A-Z0-9]{6}$/.test(code)) throw new Error("The server returned an invalid invitation code.");
+            codeEl.textContent=code; copyBtn.disabled=false;
+            copyBtn.onclick=async()=>{try{await navigator.clipboard.writeText(code);copyBtn.textContent="Copied ✓";setTimeout(()=>copyBtn.textContent="Copy code",1800);}catch(_){copyBtn.textContent="Select and copy";}};
+          } catch(error) {
+            console.error("Personal invitation code:",error);
+            codeEl.textContent="Setup required"; copyBtn.disabled=true;
+            const status=$("friendInviteStatus"); if(status) status.textContent="Personal invitation codes need the SQL setup in the companion file. "+(error.message||"");
+          }
+        }
+
         function renderProfile(user) {
           const metadata = user.user_metadata || {};
 
@@ -2609,6 +2631,7 @@ async function loadMacTalkMemberId(user) {
           $("profileEmailRow").textContent = email;
           $("profileUid").textContent = "Loading...";
           loadMacTalkMemberId(user).then(id => { $("profileUid").textContent = id; if ($("welcomeMemberId")) $("welcomeMemberId").textContent = id; });
+          loadPersonalInviteCode(user);
 
           $("profileVerified").textContent =
             user.email_confirmed_at ? "Verified" : "Not verified";
