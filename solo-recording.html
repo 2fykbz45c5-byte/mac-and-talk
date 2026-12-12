@@ -2895,7 +2895,7 @@ async function loadMyLiveSessions() {
            actions.append(podcastBtn, replayBtn, privateBtn); box.append(h, p, audio, titleLabel, descLabel, actions, status); modal.append(box); document.body.append(modal);
          }
 
-         let podcastMicStream=null, podcastAudioContext=null, podcastAnalyser=null, podcastWaveFrame=0, podcastTimerFrame=0, podcastElapsedBeforePause=0, podcastPauseAt=0;
+         let podcastMicStream=null, podcastAudioContext=null, podcastAnalyser=null, podcastWaveFrame=0, podcastTimerFrame=0, podcastElapsedBeforePause=0, podcastPauseAt=0, podcastBaseBlob=null;
          function stopPodcastVisuals(){
            if(podcastWaveFrame)cancelAnimationFrame(podcastWaveFrame); podcastWaveFrame=0;
            if(podcastTimerFrame)clearInterval(podcastTimerFrame); podcastTimerFrame=0;
@@ -2916,11 +2916,40 @@ async function loadMyLiveSessions() {
            ctx.stroke();
            if(podcastRecorder?.state==="recording")podcastWaveFrame=requestAnimationFrame(drawPodcastWave);
          }
+         async function appendPodcastAudio(previousBlob, newBlob){
+           if(!previousBlob?.size)return newBlob;
+           if(!newBlob?.size)return previousBlob;
+           let context;
+           try{
+             const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+             context=new AudioContextClass();
+             const [oldBuffer,newBuffer]=await Promise.all([
+               context.decodeAudioData(await previousBlob.arrayBuffer()),
+               context.decodeAudioData(await newBlob.arrayBuffer())
+             ]);
+             const rate=Math.max(oldBuffer.sampleRate,newBuffer.sampleRate);
+             const channels=Math.max(oldBuffer.numberOfChannels,newBuffer.numberOfChannels);
+             const oldFrames=Math.ceil(oldBuffer.duration*rate),newFrames=Math.ceil(newBuffer.duration*rate);
+             const merged=new AudioBuffer({length:oldFrames+newFrames,numberOfChannels:channels,sampleRate:rate});
+             const copyPart=(source,offset)=>{
+               for(let ch=0;ch<channels;ch++){
+                 const sourceChannel=source.getChannelData(Math.min(ch,source.numberOfChannels-1));
+                 const target=merged.getChannelData(ch);
+                 const ratio=source.sampleRate/rate;
+                 for(let i=0;i<Math.ceil(source.duration*rate);i++){
+                   const from=Math.min(sourceChannel.length-1,Math.floor(i*ratio));
+                   target[offset+i]=sourceChannel[from]||0;
+                 }
+               }
+             };
+             copyPart(oldBuffer,0);copyPart(newBuffer,oldFrames);
+             return audioBufferToWav(merged,0,merged.duration);
+           }finally{if(context)await context.close().catch(()=>{});}
+         }
          async function startPodcastRecording() {
            if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { setStudioStatus("recordStatus", "Audio recording needs a modern browser and HTTPS (or localhost).", true); return; }
-           if (!safeText($("podcastTitle").value)) { setStudioStatus("recordStatus", "Enter a podcast title before recording.", true); $("podcastTitle").focus(); return; }
            try {
-             stopPodcastVisuals(); podcastChunks=[]; podcastBlob=null; podcastElapsedBeforePause=0; podcastPauseAt=0;
+             stopPodcastVisuals(); podcastBaseBlob=podcastBlob?.size?podcastBlob:null; podcastChunks=[]; podcastElapsedBeforePause=0; podcastPauseAt=0;
              $("recordPreview").hidden=true;$("trimTools").hidden=true;$("publishPodcastBtn").disabled=true;$("publishAsLiveBtn").disabled=true;$("recordingFinishActions").hidden=true;
              podcastMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
              const AudioContextClass=window.AudioContext||window.webkitAudioContext;
@@ -2928,16 +2957,20 @@ async function loadMyLiveSessions() {
              const mimeType=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t));
              podcastRecorder=mimeType?new MediaRecorder(podcastMicStream,{mimeType}):new MediaRecorder(podcastMicStream);
              podcastRecorder.ondataavailable=e=>{if(e.data?.size)podcastChunks.push(e.data);};
-             podcastRecorder.onstop=()=>{
-               podcastBlob=new Blob(podcastChunks,{type:podcastRecorder.mimeType||"audio/webm"});
+             podcastRecorder.onstop=async()=>{
+               const newTake=new Blob(podcastChunks,{type:podcastRecorder.mimeType||"audio/webm"});
+               try{podcastBlob=await appendPodcastAudio(podcastBaseBlob,newTake);}
+               catch(mergeError){console.error("Could not append the new take; keeping the latest take separately:",mergeError);podcastBlob=newTake;setStudioStatus("recordStatus","The previous draft audio could not be merged in this browser. The latest take is available; please save a backup before continuing.",true);}
+               podcastBaseBlob=null;
                if(podcastPreviewUrl)URL.revokeObjectURL(podcastPreviewUrl);
                podcastPreviewUrl=URL.createObjectURL(podcastBlob);$("recordPreview").src=podcastPreviewUrl;$("recordPreview").hidden=false;
                $("publishPodcastBtn").disabled=!podcastBlob.size;$("publishAsLiveBtn").disabled=!podcastBlob.size;$("recordingFinishActions").hidden=!podcastBlob.size;
                $("recordBtn").hidden=false;$("pauseRecordBtn").hidden=true;$("resumeRecordBtn").hidden=true;$("stopRecordBtn").hidden=true;$("restartRecordBtn").hidden=false;
                stopPodcastVisuals();
-               const secs=Math.max(1,Math.round(podcastElapsedBeforePause));
+               const secs=Math.max(1,Math.round(podcastBlob.duration||podcastElapsedBeforePause));
+               podcastElapsedBeforePause=secs;
                $("recordTimer").textContent=formatRecordTime(secs);$("trimStart").value="0";$("trimEnd").value=String(secs);$("trimTools").hidden=false;
-               setStudioStatus("recordStatus",`Recording ready (${formatRecordTime(secs)}). Preview it, trim it if needed, or restart for a new take.`);
+               setStudioStatus("recordStatus",`Recording ready (${formatRecordTime(secs)} total). Your new take has been appended to the same podcast. Preview, trim, adjust volume, or save the draft.`);
              };
              podcastElapsedBeforePause=0;recordingStartedAt=Date.now();podcastRecorder.start(250);
              $("micStatus").textContent="Microphone active";$("micStatusDot").classList.add("active");
@@ -2960,7 +2993,7 @@ async function loadMyLiveSessions() {
            if(podcastRecorder?.state==="paused"){recordingStartedAt=Date.now();podcastRecorder.resume();drawPodcastWave();$("pauseRecordBtn").hidden=false;$("resumeRecordBtn").hidden=true;$("micStatus").textContent="Microphone active";$("micStatusDot").classList.add("active");setStudioStatus("recordStatus","Recording resumed.");}
          }
          function restartPodcastRecording(){
-           if(!confirm("Discard this take and start a new recording?"))return;
+           if(!confirm("Discard the current unsaved take and start another take? Previously saved draft audio will be kept."))return;
            if(podcastRecorder&&(podcastRecorder.state==="recording"||podcastRecorder.state==="paused")){
              podcastRecorder.onstop=()=>{stopPodcastVisuals();startPodcastRecording();};podcastRecorder.stop();
            }else{stopPodcastVisuals();startPodcastRecording();}
@@ -3019,6 +3052,9 @@ async function loadMyLiveSessions() {
            const btn=$("saveRecordingDraftBtn");btn.disabled=true;btn.textContent="Saving draft…";
            let uploadedPath=null;
            try{
+             const {data:existingDraft,error:existingDraftError}=await supabase.from("solo_recording_sessions").select("audio_path").eq("id",activeSoloSessionId).eq("user_id",currentUser.id).eq("mode","solo_recording").maybeSingle();
+             if(existingDraftError)throw new Error("Could not check the existing draft: "+existingDraftError.message);
+             const oldDraftPath=existingDraft?.audio_path||null;
              const ext=podcastBlob.type.includes("wav")?"wav":(podcastBlob.type.includes("mp4")?"m4a":"webm");
              const newPath=`${currentUser.id}/solo-drafts/${activeSoloSessionId}/${crypto.randomUUID()}.${ext}`;
              const contentType=podcastBlob.type.includes("wav")?"audio/wav":(podcastBlob.type.includes("mp4")?"audio/mp4":"audio/webm");
@@ -3030,7 +3066,8 @@ async function loadMyLiveSessions() {
                audio_path:newPath,recording_duration:duration,status:"saved",updated_at:new Date().toISOString()
              }).eq("id",activeSoloSessionId).eq("user_id",currentUser.id).eq("mode","solo_recording");
              if(updateError)throw new Error("Draft details could not be saved: "+updateError.message);
-             setStudioStatus("recordStatus","Draft saved privately. It has NOT been sent to the admin and is NOT public. You can reopen this session later to continue managing it.");
+             if(oldDraftPath&&oldDraftPath!==newPath){const {error:removeOldError}=await supabase.storage.from("podcasts").remove([oldDraftPath]);if(removeOldError)console.warn("Previous draft audio could not be cleaned up:",removeOldError);}
+             setStudioStatus("recordStatus","Draft updated privately. Your existing session is preserved. Start Recording again to append another take to this same podcast, or preview/edit the saved audio. It has NOT been sent to the admin and is NOT public.");
              showNotice("Recording saved as a private draft.");
              await loadSoloSessions();
            }catch(e){
@@ -3643,7 +3680,7 @@ async function loadMacTalkMemberId(user) {
             setStudioStatus("recordStatus","Loading your saved draft audio…");
             const {data:audioData,error:audioError}=await supabase.storage.from("podcasts").download(row.audio_path);
             if(audioError)throw new Error("Could not open saved draft audio: "+audioError.message);
-            podcastBlob=audioData;
+            podcastBlob=audioData;podcastBaseBlob=null;
             if(podcastPreviewUrl)URL.revokeObjectURL(podcastPreviewUrl);
             podcastPreviewUrl=URL.createObjectURL(podcastBlob);
             $("recordPreview").src=podcastPreviewUrl;$("recordPreview").hidden=false;
