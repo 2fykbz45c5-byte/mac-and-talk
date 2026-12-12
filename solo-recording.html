@@ -3450,7 +3450,7 @@ async function loadMacTalkMemberId(user) {
           try {
             const coverFile = $("soloSessionCover")?.files?.[0];
             if (coverFile) {
-              if (!/^image\\/(png|jpeg|webp)$/.test(coverFile.type) || coverFile.size > 5 * 1024 * 1024) {
+              if (!/^image\/(png|jpeg|webp)$/.test(coverFile.type) || coverFile.size > 5 * 1024 * 1024) {
                 throw new Error("Please choose a PNG, JPG or WebP image smaller than 5 MB.");
               }
               const safeExt = coverFile.type === "image/jpeg" ? "jpg" : coverFile.type.split("/")[1];
