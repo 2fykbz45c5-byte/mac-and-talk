@@ -1570,10 +1570,17 @@ a:focus-visible {
         <div id="sessionDetailsBody"></div><form id="sessionEditForm" class="studio-card studio-form session-edit-form" hidden>
                       <h3>Edit your session</h3>
                       <input id="editSessionId" type="hidden" />
-                      <label>Session title<input id="editSessionTitle" maxlength="100" required /></label>
+                      <label>Friend invitation code
+                        <div class="friend-code-entry"><span class="friend-code-prefix" aria-hidden="true">MT-</span><input id="editFriendSearchInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7P4X9" maxlength="6" /><button type="button" class="friend-check-btn" id="editCheckFriendCodeBtn">Check</button></div>
+                        <span class="friend-code-help">Check each code to add more than one friend.</span>
+                        <div class="friend-selected-area"><strong class="friend-selected-heading">Invited friends</strong><div class="friend-selected-list" id="editSelectedFriendsList" aria-live="polite"><span class="friend-code-help">Loading invited friends…</span></div></div>
+                      </label>
+                      <label>Live title<input id="editSessionTitle" maxlength="100" required /></label>
+                      <label>Day and time<input id="editSessionDate" type="datetime-local" required /></label>
                       <label>Description<textarea id="editSessionDescription" maxlength="500"></textarea></label>
-                      <label>Date and time<input id="editSessionDate" type="datetime-local" /></label>
-                      <label>Change cover image<input id="editSessionCover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+                      <label>Topic<input id="editSessionTopic" maxlength="120" placeholder="e.g. Education, culture, technology" /></label>
+                      <label>Cover image<input id="editSessionCover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+                      <p id="editFriendInviteStatus" class="friend-invite-status" role="status">Update the details and invited friends for this live.</p>
                       <div class="studio-actions"><button class="studio-btn yellow" id="saveSessionEditBtn" type="submit">Save changes</button><button class="join-btn" type="button" id="cancelSessionEditBtn">Cancel</button></div>
                     </form>
       </div>
@@ -1999,9 +2006,14 @@ a:focus-visible {
           if (!form) return;
           $("editSessionId").value = session.id;
           $("editSessionTitle").value = session.title || "";
-          $("editSessionDescription").value = session.description || "";
+          const rawDescription=String(session.description||"");
+          const topicMatch=rawDescription.match(/^Topic:\s*(.*?)\n(?:\n)?/i);
+          $("editSessionTopic").value=topicMatch?topicMatch[1]:"";
+          $("editSessionDescription").value=topicMatch?rawDescription.slice(topicMatch[0].length):rawDescription;
           $("editSessionDate").value = session.scheduled_at ? new Date(new Date(session.scheduled_at).getTime()-new Date(session.scheduled_at).getTimezoneOffset()*60000).toISOString().slice(0,16) : "";
           $("editSessionCover").value = "";
+          $("editFriendSearchInput").value="";
+          loadEditSessionInvitees(session.id);
           form.hidden = false;
           form.scrollIntoView({behavior:"smooth",block:"start"});
         }
@@ -2151,10 +2163,14 @@ a:focus-visible {
           e.preventDefault(); const id=$("editSessionId").value;
           const save=$("saveSessionEditBtn");save.disabled=true;
           try{
-            const patch={title:safeText($("editSessionTitle").value),description:safeText($("editSessionDescription").value),scheduled_at:$("editSessionDate").value?new Date($("editSessionDate").value).toISOString():null,updated_at:new Date().toISOString()};
+            const topic=safeText($("editSessionTopic").value);const description=safeText($("editSessionDescription").value);
+            const patch={title:safeText($("editSessionTitle").value),description:[topic?"Topic: "+topic:"",description].filter(Boolean).join("\n\n"),scheduled_at:$("editSessionDate").value?new Date($("editSessionDate").value).toISOString():null,updated_at:new Date().toISOString()};
             const cover=await uploadCoverImage($("editSessionCover").files?.[0],"live-covers");if(cover)patch.cover_image_url=cover;
             const {error}=await supabase.from("live_sessions").update(patch).eq("id",id);
             if(error)throw error;
+            const {error:deleteInviteError}=await supabase.from("live_session_invitees").delete().eq("session_id",id);if(deleteInviteError)throw new Error("Session details were saved, but invited friends could not be updated: "+deleteInviteError.message);
+            if(editSelectedFriendInvites.length){const {error:inviteUpdateError}=await supabase.from("live_session_invitees").insert(editSelectedFriendInvites.map(friend=>({session_id:id,user_id:friend.user_id})));if(inviteUpdateError)throw new Error("Session details were saved, but invited friends could not be updated: "+inviteUpdateError.message);}
+            editSelectedFriendInvites.splice(0,editSelectedFriendInvites.length);renderEditSelectedFriends();
             $("sessionEditForm").hidden=true;$("sessionDetailsBody").hidden=false;$("sessionDetailsModal").hidden=true;showNotice("Session updated.");await loadLiveSessions();await loadUpcomingLives();
           }catch(err){showNotice(err.message||"Could not update this session.","error");}
           finally{save.disabled=false;}
@@ -2782,6 +2798,33 @@ a:focus-visible {
 
         // Friend invitation codes are checked individually, then collected for one scheduled live.
         const selectedFriendInvites = [];
+        const editSelectedFriendInvites = [];
+        function renderEditSelectedFriends() {
+          const list=$("editSelectedFriendsList"); if(!list)return;
+          list.replaceChildren();
+          if(!editSelectedFriendInvites.length){const empty=document.createElement("span");empty.className="friend-code-help";empty.textContent="No friends invited yet.";list.append(empty);return;}
+          editSelectedFriendInvites.forEach((friend,index)=>{const item=document.createElement("div");item.className="friend-selected-item";const name=document.createElement("span");name.className="friend-selected-name";name.textContent=friend.name;const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.addEventListener("click",()=>{editSelectedFriendInvites.splice(index,1);renderEditSelectedFriends();});item.append(name,remove);list.append(item);});
+        }
+        async function loadEditSessionInvitees(sessionId){
+          editSelectedFriendInvites.splice(0,editSelectedFriendInvites.length);renderEditSelectedFriends();
+          const status=$("editFriendInviteStatus");if(status)status.textContent="Loading invited friends…";
+          try{
+            const {data:rows,error}=await supabase.from("live_session_invitees").select("user_id").eq("session_id",sessionId);if(error)throw error;
+            const ids=[...new Set((rows||[]).map(r=>r.user_id).filter(Boolean))];
+            if(ids.length){let profiles=await supabase.from("profiles").select("*").in("id",ids);let profileRows=profiles.data||[];if(profiles.error||!profileRows.length){profiles=await supabase.from("profiles").select("*").in("user_id",ids);profileRows=profiles.data||[];}
+              ids.forEach(uid=>{const profile=profileRows.find(x=>x.id===uid||x.user_id===uid);editSelectedFriendInvites.push({user_id:uid,name:profile?.full_name||profile?.display_name||profile?.name||"Mac&Talk member"});});}
+            renderEditSelectedFriends();if(status)status.textContent="You can add or remove invited friends.";
+          }catch(err){renderEditSelectedFriends();if(status)status.textContent="Could not load invited friends: "+(err.message||"Check your access policies.");}
+        }
+        const editFriendSearchInput=$("editFriendSearchInput");
+        editFriendSearchInput?.addEventListener("input",()=>{editFriendSearchInput.value=editFriendSearchInput.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);});
+        $("editCheckFriendCodeBtn")?.addEventListener("click",async()=>{
+          const typed=String(editFriendSearchInput?.value||"").trim().toUpperCase().replace(/^MT-/i,"").replace(/\s+/g,"");const btn=$("editCheckFriendCodeBtn");const status=$("editFriendInviteStatus");
+          if(!/^[A-Z0-9]{6}$/.test(typed)){status.textContent="Enter a valid 6-character code first.";editFriendSearchInput?.focus();return;}
+          if(editSelectedFriendInvites.some(f=>f.code===typed)){status.textContent="This friend is already in the list.";return;}
+          btn.disabled=true;btn.textContent="…";status.textContent="Checking invitation code…";
+          try{const {data,error}=await supabase.rpc("lookup_friend_by_invite_code",{p_code:"MT-"+typed});if(error)throw error;const found=Array.isArray(data)?data[0]:data;if(!found?.user_id)throw new Error("No Mac&Talk member was found for this code.");if(found.user_id===currentUser.id)throw new Error("You cannot invite your own account.");if(editSelectedFriendInvites.some(f=>f.user_id===found.user_id))throw new Error("This friend is already added.");editSelectedFriendInvites.push({user_id:found.user_id,code:typed,name:found.full_name||found.display_name||found.name||"Mac&Talk friend"});renderEditSelectedFriends();editFriendSearchInput.value="";status.textContent="Friend verified and added.";}catch(err){status.textContent=err.message||"Could not verify this code.";}finally{btn.disabled=false;btn.textContent="Check";}
+        });
         const selectedFriendsList = $("selectedFriendsList");
         function renderSelectedFriends() {
           if (!selectedFriendsList) return;
