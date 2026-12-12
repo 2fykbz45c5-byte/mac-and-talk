@@ -1590,10 +1590,12 @@ a:focus-visible {
       const SUPABASE_PUBLISHABLE_KEY =
         "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
 
-      const supabase = createClient(
+      const supabase = window.supabaseClient || createClient(
         SUPABASE_URL,
         SUPABASE_PUBLISHABLE_KEY
       );
+      // Share one authenticated Supabase client with the notification module.
+      window.supabaseClient = supabase;
 
       const $ = id => document.getElementById(id);
       const PAGE_MODE = "studio";
@@ -2695,7 +2697,7 @@ a:focus-visible {
         }
 
 
-        $("scheduledSessionSelect").addEventListener("change", async event => {
+        $("scheduledSessionSelect")?.addEventListener("change", async event => {
            const id = event.target.value;
            if (!id) return;
            const data = loadedLiveSessions.find(item => item.id === id);
@@ -2708,13 +2710,14 @@ a:focus-visible {
            $("liveDescription").value = data.description || "";
            setStudioStatus("liveStatus", "Ready to start the scheduled session: " + data.title);
          });
-         $("liveForm").addEventListener("submit", startLive);
-         $("stopLiveBtn").addEventListener("click", stopLive);
-         $("recordBtn").addEventListener("click", startPodcastRecording);
-         $("stopRecordBtn").addEventListener("click",()=>{ if(podcastRecorder && podcastRecorder.state!=="inactive") podcastRecorder.stop(); });
-         $("podcastForm").addEventListener("submit", publishPodcast);
+         $("liveForm")?.addEventListener("submit", startLive);
+         $("stopLiveBtn")?.addEventListener("click", stopLive);
+         $("recordBtn")?.addEventListener("click", startPodcastRecording);
+         $("stopRecordBtn")?.addEventListener("click",()=>{ if(podcastRecorder && podcastRecorder.state!=="inactive") podcastRecorder.stop(); });
+         $("podcastForm")?.addEventListener("submit", publishPodcast);
          $("publishAsLiveBtn")?.addEventListener("click", publishPodcast);
-         $("refreshPodcastsBtn").addEventListener("click",()=>loadPodcasts().catch(console.error));
+         // This control is not present in the simplified Creator Studio modal.
+         $("refreshPodcastsBtn")?.addEventListener("click",()=>loadPodcasts().catch(console.error));
 
         // =========================================
         // PROFILE
