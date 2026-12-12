@@ -1267,7 +1267,7 @@ a:focus-visible {
 #sidebar .signout:hover{background:#ffe2e2!important}
 .main{margin:0 0 0 260px!important;width:calc(100% - 260px)!important;min-width:0!important;min-height:100vh!important}
 .menu-toggle{display:none;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--navy);font-size:24px;cursor:pointer;flex-shrink:0}
-@media(max-width:760px){#sidebar.mt-sidebar{width:260px!important;transform:translateX(-105%)!important;box-shadow:10px 0 30px #0002!important}#sidebar.mt-sidebar.open{transform:translateX(0)!important}.main{margin-left:0!important;width:100%!important}.menu-toggle{display:inline-flex!important}}
+@media(max-width:760px){#sidebar.mt-sidebar{width:260px!important;transform:translateX(-105%)!important;box-shadow:10px 0 30px #0002!important}#sidebar.mt-sidebar.open{transform:translateX(0)!important}.main{margin-left:0!important;width:100%!important}.menu-toggle{display:inline-flex!important;position:relative!important;z-index:1101!important;pointer-events:auto!important}}
 @media(prefers-reduced-motion:reduce){#sidebar.mt-sidebar,#sidebar .nav-link{transition:none!important}}
 
 
@@ -2261,20 +2261,7 @@ a:focus-visible {
           });
         });
 
-        $("menuToggle").addEventListener("click", () => {
-          sidebar?.classList.toggle("open");
-        });
-
-        document.addEventListener("click", event => {
-          if (
-            window.innerWidth <= 760 &&
-            sidebar?.classList.contains("open") &&
-            !sidebar.contains(event.target) &&
-            !$("menuToggle").contains(event.target)
-          ) {
-            sidebar.classList.remove("open");
-          }
-        });
+        // Mobile sidebar behavior is managed once by the dedicated handler below.
 
          // =========================================
          // CREATOR STUDIO: LIVE AUDIO + PODCASTS
@@ -3592,3 +3579,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 </script>
 </body>
   </html>
+
+<style>
+@media(max-width:800px){#sidebar.mt-sidebar{transform:translateX(-105%)!important}#sidebar.mt-sidebar.open{transform:translateX(0)!important}.menu-toggle{display:inline-flex!important;position:relative!important;z-index:1101!important;pointer-events:auto!important}.mobile-sidebar-backdrop.show{z-index:999!important}}
+</style>
