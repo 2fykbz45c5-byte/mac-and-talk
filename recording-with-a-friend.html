@@ -1401,6 +1401,7 @@ a:focus-visible {
 
                 <div class="topbar-right">
 
+<div class="topbar-invite-code" id="topbarInviteCodeWrap"><span class="topbar-invite-label">My code</span><strong id="studioInviteCode">Loading…</strong><button type="button" id="copyStudioInviteCodeBtn" disabled>Copy</button></div>
 
 <div class="notification-wrap" id="notificationWrap">
   <button type="button" class="notification-button" id="notificationButton" aria-label="Open session notifications" aria-expanded="false" aria-controls="notificationPanel">
@@ -2009,7 +2010,7 @@ a:focus-visible {
             action.textContent=session.status==="live"?"Join":(canStart?"Start":"View");
             action.addEventListener("click",()=>openSessionDetails(session));
             footer.append(details,action);
-            if(session.owner_id===currentUser?.id){
+            if(session.owner_id===currentUser?.id || session.host_user_id===currentUser?.id){
               const remove=document.createElement("button");remove.type="button";remove.className="studio-btn danger";remove.textContent="Delete";
               remove.addEventListener("click", () => openDeleteSessionConfirm(session, remove));
               footer.append(remove);
@@ -2082,16 +2083,26 @@ a:focus-visible {
               .from("live_session_hosts").delete().eq("session_id", session.id);
             if (hostDeleteError) throw new Error("Could not remove session hosts: " + hostDeleteError.message);
 
+            // Let the database RLS policy validate ownership. Filtering by the
+            // session ID avoids relying on a client-side OR expression when
+            // owner_id / host_user_id may differ between older and newer rows.
             const { data: deletedRows, error: deleteError } = await supabase
               .from("live_sessions")
               .delete()
               .eq("id", session.id)
-              .or(`owner_id.eq.${currentUser.id},host_user_id.eq.${currentUser.id}`)
               .select("id");
 
-            if (deleteError) throw new Error(deleteError.message);
+            if (deleteError) {
+              throw new Error(
+                "Supabase rejected the session deletion: " + deleteError.message +
+                ". Check the live_sessions DELETE policy for authenticated users."
+              );
+            }
             if (!deletedRows || deletedRows.length === 0) {
-              throw new Error("Supabase did not delete this session. Check the live_sessions DELETE policy and confirm owner_id or host_user_id matches your account.");
+              throw new Error(
+                "The session was not deleted because Supabase Row Level Security did not find an owned row. " +
+                "Add the live_sessions DELETE policy shown below, then try again."
+              );
             }
 
             closeDeleteSessionConfirm();
