@@ -1307,6 +1307,28 @@ a:focus-visible {
 .live-participant-actions{display:flex;gap:6px;flex-wrap:wrap}.live-participant-actions button{border:0;border-radius:8px;padding:7px 9px;background:#10243e;color:#fff;font-size:11px;font-weight:750;cursor:pointer}
 .live-participant-actions button:disabled{opacity:.45;cursor:not-allowed}
 .live-participant-row{flex-wrap:wrap}.live-participant-row>div:first-child{flex:1}
+
+/* Compact Creator Studio session dashboard and modal workspaces */
+.studio-main-intro{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.studio-main-intro>div{min-width:0}
+.studio-tools-modal,.session-details-modal{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:18px;background:rgba(8,20,36,.62);backdrop-filter:blur(5px);overflow:auto}
+.studio-tools-modal[hidden],.session-details-modal[hidden]{display:none!important}
+.studio-tools-dialog,.session-details-dialog{width:min(100%,980px);max-height:min(92vh,900px);overflow:auto;background:#f4f6fa;border-radius:20px;padding:22px;box-shadow:0 25px 80px #0004}
+.session-details-dialog{width:min(100%,620px)}
+.studio-modal-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;padding-bottom:15px;border-bottom:1px solid var(--border)}
+.studio-modal-head h2{font-size:21px}
+.studio-modal-close{width:40px;height:40px;border:0;border-radius:11px;background:#e9edf3;color:var(--navy);font-size:27px;cursor:pointer}
+.session-card-cover{display:block;width:100%;height:155px;object-fit:cover;border-radius:12px;margin:0 0 14px;background:#e9eef5}
+.session-card-cover-empty{display:grid;place-items:center;font-size:42px;background:linear-gradient(135deg,#eaf0f8,#fff3c8)}
+.session-origin{font-size:10px;color:var(--muted);font-weight:750}
+.session-card-when{font-size:11px;color:var(--muted);margin-top:8px}
+.session-detail-cover{width:100%;max-height:240px;object-fit:cover;border-radius:13px;margin-bottom:16px}
+.session-detail-meta{display:grid;gap:7px;padding:13px;border-radius:12px;background:#f4f6fa;font-size:12px;color:var(--muted)}
+.session-detail-meta strong{color:var(--navy)}
+.session-detail-description{font-size:13px;line-height:1.7;margin:15px 0}
+.session-edit-form{margin:0 0 18px}
+@media(max-width:760px){.studio-main-intro{align-items:flex-start;flex-direction:column}.studio-main-intro .studio-btn{width:100%}.studio-tools-dialog,.session-details-dialog{padding:16px;border-radius:16px;max-height:94vh}.studio-tools-modal,.session-details-modal{padding:9px}.session-card-cover{height:145px}}
+
 </style></head>
 
 <body data-creator-mode="friend">
@@ -1463,8 +1485,13 @@ a:focus-visible {
 
                 <!-- CREATOR STUDIO -->
                 <section class="page-panel active" id="studioPage">
-                    <div class="studio-intro"><h2>🎙️ Creator Studio</h2><p>Record podcasts, host live conversations, or join an admin-assigned live with a friend. After your live ends, preview the recording and choose to publish it as a podcast or as a prerecorded live replay.</p></div>
-<div class="friend-invite-panel" id="studioPersonalCodePanel" style="margin-top:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>🔑 Your personal invitation code</h3><p style="margin:5px 0 0;color:var(--muted);font-size:12px">Share this code with friends so they can invite you to their own sessions.</p></div><div class="profile-invite-code-wrap"><strong id="studioInviteCode">Loading…</strong><button type="button" class="studio-btn yellow" id="copyStudioInviteCodeBtn" disabled>Copy code</button></div></div></div>
+                    <div class="studio-intro studio-main-intro"><div><h2>🎙️ Your Creator Studio</h2><p>See sessions created by you, assigned by the admin, or shared with you. Open any session to view its details, edit your own session, or start/join it.</p></div><button type="button" class="studio-btn yellow" id="openStudioToolsBtn">＋ Create / manage</button></div>
+                    <div class="section-heading" style="margin-top:8px"><div><h2>My sessions</h2><p>Your upcoming lives, admin-assigned sessions and invitations</p></div><button type="button" class="join-btn" id="refreshMySessionsBtn">↻ Refresh</button></div>
+                    <div class="session-grid" id="mySessionsDashboard"><div class="empty-state">Loading your sessions…</div></div>
+                    <div class="studio-tools-modal" id="studioToolsModal" hidden>
+                      <div class="studio-tools-dialog" role="dialog" aria-modal="true" aria-labelledby="studioToolsTitle">
+                        <div class="studio-modal-head"><div><span class="mode-step">MAC&TALK WORKSPACE</span><h2 id="studioToolsTitle">Create or manage</h2></div><button type="button" class="studio-modal-close" data-close-studio-modal aria-label="Close">×</button></div>
+                        <div class="friend-invite-panel" id="studioPersonalCodePanel" style="margin-top:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>🔑 Your personal invitation code</h3><p style="margin:5px 0 0;color:var(--muted);font-size:12px">Share this code with friends so they can invite you to their own sessions.</p></div><div class="profile-invite-code-wrap"><strong id="studioInviteCode">Loading…</strong><button type="button" class="studio-btn yellow" id="copyStudioInviteCodeBtn" disabled>Copy code</button></div></div></div>
 <div class="mode-picker" id="modePicker">
   <div class="mode-picker-heading"><span class="mode-step">STEP 1 · CHOOSE YOUR MODE</span><h2>What would you like to do today?</h2><p>Select a mode before opening the recording or live controls.</p></div>
   <div class="mode-options" role="radiogroup" aria-label="Choose Creator Studio mode">
@@ -1479,6 +1506,16 @@ a:focus-visible {
 <div id="modeWorkflow" hidden>
   <div class="active-mode-bar"><div><span class="mode-step">STEP 2 · YOUR WORKSPACE</span><h3 id="activeModeTitle">Solo Recording</h3><p id="activeModeDescription">Record and review your audio before publishing.</p></div><button type="button" class="join-btn" id="changeModeBtn">← Change mode</button></div>
 
+                    <form id="sessionEditForm" class="studio-card studio-form session-edit-form" hidden>
+                      <h3>Edit your session</h3>
+                      <input id="editSessionId" type="hidden" />
+                      <label>Session title<input id="editSessionTitle" maxlength="100" required /></label>
+                      <label>Description<textarea id="editSessionDescription" maxlength="500"></textarea></label>
+                      <label>Date and time<input id="editSessionDate" type="datetime-local" /></label>
+                      <label>Change cover image<input id="editSessionCover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+                      <p id="editSessionStatus" class="studio-status"></p>
+                      <div class="studio-actions"><button class="studio-btn yellow" id="saveSessionEditBtn" type="submit">Save changes</button><button class="join-btn" type="button" id="cancelSessionEditBtn">Cancel</button></div>
+                    </form>
                     <section class="friend-invite-panel" id="friendInvitePanel" data-mode-section="friend" aria-labelledby="friendInviteHeading">
                       <h3 id="friendInviteHeading">👥 Invite a friend & plan a live</h3>
                       <p>Ask your friends for their personal invitation code. Enter only the six characters after <strong>MT-</strong> (for example, enter <strong>K7P4X9</strong>, not MT-K7P4X9). Add as many friends as you like, then schedule your live.</p>
@@ -1495,6 +1532,9 @@ a:focus-visible {
                         </label>
                         <label>Description (optional)
                           <input id="friendLiveDescription" maxlength="400" placeholder="What will you talk about?" />
+                        </label>
+                        <label>Session cover image
+                          <input id="friendLiveCoverInput" type="file" accept="image/png,image/jpeg,image/webp" />
                         </label>
                       </div>
                       <div id="friendSearchResults" class="friend-search-results" aria-live="polite"></div>
@@ -1536,6 +1576,8 @@ a:focus-visible {
                     </div>
                     <div class="section-heading"><div><h2>Your live sessions</h2><p>Sessions you are currently hosting</p></div></div><div class="session-grid" id="myLiveSessions"></div>
                 </section>
+                      </div>
+                    </div>
 
                 <!-- PODCAST LIBRARY -->
                 <section class="page-panel" id="podcastsPage">
@@ -1621,6 +1663,12 @@ a:focus-visible {
                 </footer>
             </div>
         </main>
+    </div>
+    <div class="session-details-modal" id="sessionDetailsModal" hidden>
+      <div class="session-details-dialog" role="dialog" aria-modal="true" aria-labelledby="sessionDetailsTitle">
+        <div class="studio-modal-head"><div><span class="mode-step">SESSION</span><h2 id="sessionDetailsTitle">Session details</h2></div><button type="button" class="studio-modal-close" id="closeSessionDetails" aria-label="Close">×</button></div>
+        <div id="sessionDetailsBody"></div>
+      </div>
     </div>
 
 
@@ -1879,7 +1927,22 @@ a:focus-visible {
             if (assigned) assigned.textContent = "Could not load admin-assigned sessions: " + error.message;
             return;
           }
-          const rows = data || [];
+          let rows = data || [];
+          // Admin-assigned co-hosts may be stored in live_session_hosts even when they
+          // are not the primary host or a regular invitee.
+          let hostAssignmentRows = [];
+          if (currentUser) {
+            const hostAssignments = await supabase.from("live_session_hosts").select("session_id,user_id").eq("user_id", currentUser.id);
+            if (!hostAssignments.error) hostAssignmentRows = hostAssignments.data || [];
+          }
+          const hostAssignedIds = hostAssignmentRows.map(x => x.session_id).filter(Boolean);
+          if (hostAssignedIds.length) {
+            const missingIds = hostAssignedIds.filter(id => !rows.some(row => String(row.id) === String(id)));
+            if (missingIds.length) {
+              const extra = await supabase.from("live_sessions").select("*").in("id", missingIds).in("status", ["live", "scheduled"]);
+              if (!extra.error) rows = rows.concat(extra.data || []);
+            }
+          }
           const ids = rows.map(row => row.id).filter(Boolean);
           let invitedRows = [];
           if (currentUser && ids.length) {
@@ -1890,7 +1953,7 @@ a:focus-visible {
               if (assigned) assigned.textContent = "Sessions loaded, but presenter invitations could not be read. Check live_session_invitees SELECT policy: " + inviteError.message;
             } else invitedRows = invitations || [];
           }
-          assignedSessionIds = new Set(invitedRows.map(row => row.session_id));
+          assignedSessionIds = new Set([...invitedRows.map(row => row.session_id), ...hostAssignedIds]);
           sessionPresenterIds = new Map();
           sessionHostIds = new Map();
           // Load all assigned speakers for mesh audio and distinguish hosts from regular presenters.
@@ -1921,6 +1984,7 @@ a:focus-visible {
             scheduled_at: row.scheduled_at || null,
             join_url: row.join_url || null,
             description: row.description || "",
+            cover_image_url: row.cover_image_url || row.cover_url || null,
             emoji: row.emoji || "🎙️",
             status: row.status,
             assigned_to_me: Boolean(currentUser && (row.owner_id === currentUser.id || row.host_user_id === currentUser.id || assignedSessionIds.has(row.id)))
@@ -1934,6 +1998,7 @@ a:focus-visible {
           renderSessions("dashboardSessions", sessions.slice(0, 2));
           renderSessions("allSessions", sessions);
           renderAssignedSessions(sessions.filter(item => item.assigned_to_me));
+          renderMySessions(sessions);
           const scheduledSelect = $("scheduledSessionSelect");
           if (scheduledSelect && currentUser) {
             const keep = scheduledSelect.value;
@@ -1947,6 +2012,106 @@ a:focus-visible {
           $("sessionCount").textContent = String(sessions.length);
         }
 
+
+        function openSessionDetails(session) {
+          const modal = $("sessionDetailsModal"), body = $("sessionDetailsBody");
+          if (!modal || !body) return;
+          body.replaceChildren();
+          $("sessionDetailsTitle").textContent = session.title || "Session details";
+          if (session.cover_image_url) {
+            const cover = document.createElement("img");
+            cover.src = session.cover_image_url; cover.alt = "Session cover"; cover.className = "session-detail-cover";
+            body.append(cover);
+          }
+          const meta = document.createElement("div"); meta.className = "session-detail-meta";
+          const lines = [
+            ["Status", session.status === "live" ? "Live now" : session.status === "scheduled" ? "Scheduled" : session.status || "—"],
+            ["Host", session.host || session.host_name || "Mac&Talk Community"],
+            ["Date", session.scheduled_at ? formatDate(session.scheduled_at, {dateStyle:"full",timeStyle:"short"}) : "Not scheduled"],
+            ["Your role", session.owner_id === currentUser?.id || session.host_user_id === currentUser?.id ? "Host / creator" : "Invited presenter"]
+          ];
+          lines.forEach(([label,value]) => { const row=document.createElement("p"); const strong=document.createElement("strong"); strong.textContent=label+": "; row.append(strong,document.createTextNode(value)); meta.append(row); });
+          body.append(meta);
+          const desc=document.createElement("p"); desc.className="session-detail-description"; desc.textContent=session.description || "No description provided."; body.append(desc);
+          const actions=document.createElement("div"); actions.className="studio-actions";
+          const canManage = session.owner_id === currentUser?.id || session.host_user_id === currentUser?.id;
+          if (canManage && session.status === "scheduled") {
+            const edit=document.createElement("button"); edit.className="studio-btn"; edit.type="button"; edit.textContent="Edit session";
+            edit.addEventListener("click",()=>openSessionEdit(session)); actions.append(edit);
+            const start=document.createElement("button"); start.className="studio-btn yellow"; start.type="button"; start.textContent="Start session";
+            start.addEventListener("click",async()=>{ modal.hidden=true; try { const sel=$("scheduledSessionSelect"); if(sel) sel.value=session.id; $("liveTitle").value=session.title||""; $("liveDescription").value=session.description||""; $("liveForm").requestSubmit(); } catch(e){showNotice(e.message||"Could not start session.","error");} });
+            actions.append(start);
+          } else if (session.status === "live") {
+            const join=document.createElement("button"); join.className="studio-btn yellow"; join.type="button"; join.textContent="Join session";
+            join.addEventListener("click",async()=>{modal.hidden=true;try{await joinLiveSession(session,Boolean(session.assigned_to_me));}catch(e){showNotice(e.message||"Could not join session.","error");}});
+            actions.append(join);
+          }
+          body.append(actions); modal.hidden=false;
+        }
+
+        function openSessionEdit(session) {
+          $("sessionDetailsModal").hidden = true;
+          $("studioToolsModal").hidden = false;
+          const form = $("sessionEditForm");
+          if (!form) return;
+          $("editSessionId").value = session.id;
+          $("editSessionTitle").value = session.title || "";
+          $("editSessionDescription").value = session.description || "";
+          $("editSessionDate").value = session.scheduled_at ? new Date(new Date(session.scheduled_at).getTime()-new Date(session.scheduled_at).getTimezoneOffset()*60000).toISOString().slice(0,16) : "";
+          $("editSessionStatus").textContent = "Editing: " + (session.title || "session");
+          $("editSessionCover").value = "";
+          form.hidden = false;
+          form.scrollIntoView({behavior:"smooth",block:"start"});
+        }
+
+        function renderMySessions(sessions) {
+          const container=$("mySessionsDashboard"); if(!container) return;
+          container.replaceChildren();
+          const mine=(sessions||[]).filter(x=>x.assigned_to_me || x.owner_id===currentUser?.id || x.host_user_id===currentUser?.id);
+          if(!mine.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="No sessions yet. Create one or wait for an admin or another member to invite you.";container.append(empty);return;}
+          mine.forEach(session=>{
+            const card=document.createElement("article");card.className="session-card";
+            if(session.cover_image_url){const img=document.createElement("img");img.className="session-card-cover";img.src=session.cover_image_url;img.alt="Cover for "+(session.title||"session");card.append(img);}
+            else {const placeholder=document.createElement("div");placeholder.className="session-card-cover session-card-cover-empty";placeholder.textContent="🎙️";card.append(placeholder);}
+            const top=document.createElement("div");top.className="session-card-top";
+            const tag=document.createElement("span");tag.className="session-tag";tag.textContent=session.status==="live"?"LIVE NOW":"UPCOMING";
+            const source=document.createElement("span");source.className="session-origin";source.textContent=session.owner_id===currentUser?.id||session.host_user_id===currentUser?.id?"Created by you":"Admin / member invite";
+            top.append(source,tag);
+            const title=document.createElement("h3");title.textContent=session.title||"Untitled session";
+            const desc=document.createElement("p");desc.textContent=session.description||"Mac&Talk session";
+            const when=document.createElement("p");when.className="session-card-when";when.textContent=session.scheduled_at?formatDate(session.scheduled_at,{dateStyle:"medium",timeStyle:"short"}):"Time not set";
+            const footer=document.createElement("div");footer.className="session-footer";
+            const details=document.createElement("button");details.type="button";details.className="join-btn";details.textContent="Details";
+            details.addEventListener("click",()=>openSessionDetails(session));
+            const action=document.createElement("button");action.type="button";action.className="studio-btn yellow";
+            const canStart=(session.owner_id===currentUser?.id||session.host_user_id===currentUser?.id||(sessionHostIds.get(session.id)||new Set()).has(currentUser?.id));
+            action.textContent=session.status==="live"?"Join":(canStart?"Start":"View");
+            action.addEventListener("click",()=>openSessionDetails(session));
+            footer.append(details,action);card.append(top,title,desc,when,footer);container.append(card);
+          });
+        }
+
+        $("openStudioToolsBtn")?.addEventListener("click",()=>{$("studioToolsModal").hidden=false;});
+        document.querySelectorAll("[data-close-studio-modal]").forEach(b=>b.addEventListener("click",()=>{$("studioToolsModal").hidden=true;}));
+        $("studioToolsModal")?.addEventListener("click",e=>{if(e.target===$("studioToolsModal")) $("studioToolsModal").hidden=true;});
+        $("closeSessionDetails")?.addEventListener("click",()=>{$("sessionDetailsModal").hidden=true;});
+        $("sessionDetailsModal")?.addEventListener("click",e=>{if(e.target===$("sessionDetailsModal")) $("sessionDetailsModal").hidden=true;});
+        $("refreshMySessionsBtn")?.addEventListener("click",()=>loadLiveSessions().then(loadUpcomingLives).catch(e=>showNotice(e.message||"Could not refresh sessions.","error")));
+
+        $("cancelSessionEditBtn")?.addEventListener("click",()=>{$("sessionEditForm").hidden=true;});
+        $("sessionEditForm")?.addEventListener("submit",async e=>{
+          e.preventDefault(); const id=$("editSessionId").value;
+          const save=$("saveSessionEditBtn");save.disabled=true;
+          try{
+            const patch={title:safeText($("editSessionTitle").value),description:safeText($("editSessionDescription").value),scheduled_at:$("editSessionDate").value?new Date($("editSessionDate").value).toISOString():null,updated_at:new Date().toISOString()};
+            const cover=await uploadCoverImage($("editSessionCover").files?.[0],"live-covers");if(cover)patch.cover_image_url=cover;
+            const {error}=await supabase.from("live_sessions").update(patch).eq("id",id);
+            if(error)throw error;
+            $("sessionEditForm").hidden=true;$("studioToolsModal").hidden=true;showNotice("Session updated.");await loadLiveSessions();await loadUpcomingLives();
+          }catch(err){showNotice(err.message||"Could not update this session.","error");}
+          finally{save.disabled=false;}
+        });
+
         function renderAssignedSessions(sessions) {
           const container = $("assignedSessions");
           if (!container) return;
@@ -1959,6 +2124,7 @@ a:focus-visible {
           sessions.forEach(session => {
             const card = document.createElement("article"); card.className = "session-card";
             const top = document.createElement("div"); top.className = "session-card-top";
+            if(session.cover_image_url){const cover=document.createElement("img");cover.className="session-card-cover";cover.src=session.cover_image_url;cover.alt="Session cover";card.append(cover);}
             const emoji = document.createElement("div"); emoji.className = "session-emoji"; emoji.textContent = session.emoji || "🎙️";
             const tag = document.createElement("span"); tag.className = "session-tag"; tag.textContent = session.status === "live" ? "Live now" : "Scheduled";
             top.append(emoji, tag);
@@ -2638,7 +2804,7 @@ a:focus-visible {
           friendInviteBtn.disabled=true; friendInviteStatus.textContent="Creating your scheduled live and sending the invitation…";
           try{
             const name=currentUser.user_metadata?.full_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Mac&Talk member";
-            const coverUrl=await uploadCoverImage($("liveCoverInput")?.files?.[0],"live-covers");
+            const coverUrl=await uploadCoverImage($("friendLiveCoverInput")?.files?.[0],"live-covers");
             const {data:sessionRow,error:sessionError}=await supabase.from("live_sessions").insert({title,description,host:name,host_name:name,host_user_id:currentUser.id,owner_id:currentUser.id,emoji:"🎙️",status:"scheduled",approved:true,scheduled_at:scheduledAt.toISOString(),cover_image_url:coverUrl}).select("id,title,description,status,scheduled_at,owner_id,host_user_id,cover_image_url").single();
             if(sessionError) throw new Error("Could not create the scheduled live: "+sessionError.message+". Ensure live_sessions allows scheduled_at and scheduled-session inserts.");
             const inviteRows=selectedFriends.map(friend=>({session_id:sessionRow.id,user_id:friend.id}));
@@ -2646,7 +2812,7 @@ a:focus-visible {
             if(inviteError) throw new Error("The live was scheduled, but one or more invitations could not be saved: "+inviteError.message+". Check live_session_invitees INSERT policy.");
             friendInviteStatus.textContent="Invitations sent to "+selectedFriends.length+" friend(s)! They should see the live in their Mac&Talk Notifications box.";
             showNotice("Scheduled live created and friend invited.");
-            $("friendLiveTitle").value=""; $("friendLiveDescription").value=""; if($("liveCoverInput")) $("liveCoverInput").value=""; selectedFriends=[]; renderSelectedFriends(); friendSearchInput.value=""; friendResults.replaceChildren();
+            $("friendLiveTitle").value=""; $("friendLiveDescription").value=""; if($("friendLiveCoverInput")) $("friendLiveCoverInput").value=""; selectedFriends=[]; renderSelectedFriends(); friendSearchInput.value=""; friendResults.replaceChildren();
             await loadLiveSessions(); await loadUpcomingLives();
           }catch(err){console.error(err);friendInviteStatus.textContent=err.message||"Could not send the invitation.";showNotice(err.message||"Could not send invitation.","error");}
           finally{friendInviteBtn.disabled=selectedFriends.length===0;}
@@ -2709,8 +2875,8 @@ async function loadMacTalkMemberId(user) {
             codeEl.textContent=code; copyBtn.disabled=false;
             const studioCode=$("studioInviteCode"), studioCopy=$("copyStudioInviteCodeBtn");
             if(studioCode) studioCode.textContent=code;
-            if(studioCopy){studioCopy.disabled=false;studioCopy.onclick=async()=>{try{await navigator.clipboard.writeText(code);studioCopy.textContent="Copied ✓";setTimeout(()=>studioCopy.textContent="Copy code",1800);}catch(_){studioCopy.textContent="Select and copy";}};}
-            copyBtn.onclick=async()=>{try{await navigator.clipboard.writeText(code);copyBtn.textContent="Copied ✓";setTimeout(()=>copyBtn.textContent="Copy code",1800);}catch(_){copyBtn.textContent="Select and copy";}};
+            if(studioCopy){studioCopy.disabled=false;studioCopy.onclick=async()=>{try{await navigator.clipboard.writeText(code.replace(/^MT-/i,""));studioCopy.textContent="Copied ✓";setTimeout(()=>studioCopy.textContent="Copy code",1800);}catch(_){studioCopy.textContent="Select and copy";}};}
+            copyBtn.onclick=async()=>{try{await navigator.clipboard.writeText(code.replace(/^MT-/i,""));copyBtn.textContent="Copied ✓";setTimeout(()=>copyBtn.textContent="Copy code",1800);}catch(_){copyBtn.textContent="Select and copy";}};
           } catch(error) {
             console.error("Personal invitation code:",error);
             codeEl.textContent="Setup required"; copyBtn.disabled=true;
