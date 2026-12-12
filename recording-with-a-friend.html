@@ -1654,6 +1654,9 @@ a:focus-visible {
       let liveRoomModal = null;
       let liveRoomSession = null;
       let liveParticipantRefreshTimer = null;
+      let liveSessionRealtimeChannel = null;
+      let liveSessionFallbackTimer = null;
+      const hostMutedParticipants = new Set();
 
       // =========================================
       // ERROR AND NOTICE HANDLING
@@ -2402,7 +2405,21 @@ a:focus-visible {
            const { data, error } = await supabase.functions.invoke("livekit-moderate", {
              body: { session_id: activeLiveId, action, ...extra }
            });
-           if (error) throw new Error(data?.error || error.message || "Live moderation request failed.");
+           if (error) {
+             let detail = data?.error || error.message || "Live moderation request failed.";
+             try {
+               const response = error.context;
+               if (response && typeof response.clone === "function") {
+                 const bodyText = await response.clone().text();
+                 if (bodyText) {
+                   try { const parsed = JSON.parse(bodyText); detail = parsed.error || parsed.message || bodyText; }
+                   catch (_) { detail = bodyText; }
+                 }
+                 detail = `livekit-moderate (${response.status || "network"}): ${detail}`;
+               }
+             } catch (_) {}
+             throw new Error(detail);
+           }
            if (data?.error) throw new Error(data.error);
            return data || {};
          }
@@ -2416,90 +2433,133 @@ a:focus-visible {
            const list = liveRoomModal.querySelector("#liveParticipantList");
            const status = liveRoomModal.querySelector("#liveParticipantStatus");
            if (!list) return;
+
+           // LiveKit is the source of truth for currently connected participants.
+           // The list endpoint is intentionally not required just to render this panel.
+           const connected = [];
+           if (liveKitRoom.localParticipant) connected.push(liveKitRoom.localParticipant);
+           if (liveKitRoom.remoteParticipants) connected.push(...liveKitRoom.remoteParticipants.values());
+           const byIdentity = new Map(connected.map(person => [String(person.identity), person]));
+           const entries = [];
+
+           // Also show everyone invited to this session, even before they connect.
            try {
-             const result = await callLiveModeration("list");
-             const participants = Array.isArray(result.participants) ? result.participants : [];
-             list.replaceChildren();
-             if (!participants.length) {
-               const empty = document.createElement("p"); empty.className = "studio-status";
-               empty.textContent = "No participants are visible yet."; list.append(empty);
-             }
-             participants.forEach(person => {
-               const row = document.createElement("div"); row.className = "live-participant-row";
-               const info = document.createElement("div"); info.style.minWidth = "0";
-               const name = document.createElement("strong");
-               name.textContent = person.name || person.identity || "Mac&Talk member";
-               const detail = document.createElement("div"); detail.style.cssText = "font-size:10px;color:#758195;margin-top:3px;overflow-wrap:anywhere";
-               detail.textContent = person.identity === currentUser.id ? "You" : (person.role === "host" ? "Host" : person.role === "presenter" ? "Invited presenter" : "Listener");
-               info.append(name, detail);
-               const right = document.createElement("div"); right.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end";
-               const mic = document.createElement("span");
-               mic.className = "mic-state" + (person.micMuted ? " muted" : "");
-               mic.textContent = person.hasMicrophone ? (person.micMuted ? "Mic muted" : "Mic on") : "Listening";
-               right.append(mic);
-               if (isLiveHost && person.identity !== currentUser.id && person.hasMicrophone) {
-                 const control = document.createElement("button"); control.type = "button";
-                 control.textContent = person.hostMuted ? "Allow mic" : "Mute";
-                 control.title = person.hostMuted ? "Allow this presenter to unmute" : "Mute this presenter";
-                 control.addEventListener("click", async () => {
-                   control.disabled = true;
-                   try {
-                     await callLiveModeration(person.hostMuted ? "unmute_participant" : "mute_participant", { target_identity: person.identity });
-                     await refreshLiveParticipants();
-                   } catch (e) { showNotice(e.message || "Could not change this microphone.", "error"); control.disabled = false; }
-                 });
-                 right.append(control);
+             const { data: inviteRows, error: inviteError } = await supabase
+               .from("live_session_invitees").select("user_id").eq("session_id", activeLiveId);
+             if (inviteError) throw inviteError;
+             const inviteIds = [...new Set((inviteRows || []).map(row => row.user_id).filter(Boolean))];
+             let profiles = [];
+             if (inviteIds.length) {
+               let profileResult = await supabase.from("profiles").select("*").in("id", inviteIds);
+               profiles = profileResult.data || [];
+               if (profileResult.error || !profiles.length) {
+                 profileResult = await supabase.from("profiles").select("*").in("user_id", inviteIds);
+                 profiles = profileResult.data || [];
                }
-               row.append(info, right); list.append(row);
-             });
-             if (status) status.textContent = `${participants.length} participant(s) connected · Updated just now`;
-           } catch (e) {
-             // Keep the participant list useful even when the moderation Edge Function
-             // is unavailable: LiveKit itself already knows who is connected.
-             const connected = [];
-             if (liveKitRoom?.localParticipant) connected.push(liveKitRoom.localParticipant);
-             if (liveKitRoom?.remoteParticipants) connected.push(...liveKitRoom.remoteParticipants.values());
-             list.replaceChildren();
-             if (!connected.length) {
-               const empty = document.createElement("p");
-               empty.className = "studio-status";
-               empty.textContent = "No participants are connected yet.";
-               list.append(empty);
-             } else {
-               connected.forEach(participant => {
-                 const isLocal = participant === liveKitRoom.localParticipant;
-                 const row = document.createElement("div"); row.className = "live-participant-row";
-                 const info = document.createElement("div"); info.style.minWidth = "0";
-                 const name = document.createElement("strong");
-                 name.textContent = isLocal
-                   ? (currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.display_name || currentUser?.email?.split("@")[0] || "You")
-                   : (participant.name || participant.identity || "Mac&Talk member");
-                 const detail = document.createElement("div");
-                 detail.style.cssText = "font-size:10px;color:#758195;margin-top:3px;overflow-wrap:anywhere";
-                 detail.textContent = isLocal ? "You" : (isLiveHost ? "Connected participant" : "Participant");
-                 info.append(name, detail);
-                 const mic = document.createElement("span");
-                 mic.className = "mic-state";
-                 const audioPublications = participant.audioTrackPublications ? [...participant.audioTrackPublications.values()] : [];
-                 const hasMic = isLocal ? Boolean(liveLocalTrack) : audioPublications.length > 0;
-                 const muted = isLocal
-                   ? !liveLocalTrack || liveLocalTrack.isMuted
-                   : (audioPublications.length ? audioPublications.every(pub => pub.isMuted || !pub.track) : true);
-                 mic.classList.toggle("muted", muted);
-                 mic.textContent = hasMic ? (muted ? "Mic muted" : "Mic on") : "Listening";
-                 row.append(info, mic); list.append(row);
-               });
              }
-             if (status) status.textContent = "Showing connected participants. Host microphone controls are temporarily unavailable.";
-             console.warn("Live moderation participant request failed; showing LiveKit participants instead:", e);
+             inviteIds.forEach(id => {
+               const profile = profiles.find(item => item.id === id || item.user_id === id);
+               const participant = byIdentity.get(String(id));
+               entries.push({
+                 identity: String(id),
+                 name: profile?.full_name || profile?.display_name || profile?.name || participant?.name || "Mac&Talk member",
+                 role: "Invited presenter",
+                 participant,
+                 invited: true
+               });
+             });
+           } catch (error) {
+             console.warn("Could not load invited participant names; showing connected LiveKit members:", error);
            }
+
+           connected.forEach(participant => {
+             const identity = String(participant.identity || "");
+             if (!entries.some(entry => entry.identity === identity)) {
+               const isLocal = participant === liveKitRoom.localParticipant;
+               entries.push({
+                 identity,
+                 name: isLocal
+                   ? (currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.display_name || currentUser?.email?.split("@")[0] || "You")
+                   : (participant.name || identity || "Mac&Talk member"),
+                 role: isLocal ? "You" : "Participant",
+                 participant,
+                 invited: false
+               });
+             } else {
+               const entry = entries.find(item => item.identity === identity);
+               entry.participant = participant;
+             }
+           });
+
+           list.replaceChildren();
+           if (!entries.length) {
+             const empty = document.createElement("p");
+             empty.className = "studio-status";
+             empty.textContent = "No invited or connected participants yet.";
+             list.append(empty);
+           }
+
+           entries.forEach(entry => {
+             const row = document.createElement("div"); row.className = "live-participant-row";
+             const info = document.createElement("div"); info.style.minWidth = "0";
+             const name = document.createElement("strong"); name.textContent = entry.name;
+             const detail = document.createElement("div");
+             detail.style.cssText = "font-size:10px;color:#758195;margin-top:3px;overflow-wrap:anywhere";
+             detail.textContent = entry.participant
+               ? (entry.identity === String(currentUser.id) ? "You · Connected" : "Connected · Invited presenter")
+               : "Invited · Not connected yet";
+             info.append(name, detail);
+
+             const right = document.createElement("div");
+             right.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end";
+             const mic = document.createElement("span");
+             mic.className = "mic-state";
+             if (!entry.participant) {
+               mic.textContent = "Offline"; mic.classList.add("muted");
+             } else {
+               const publications = entry.participant.audioTrackPublications
+                 ? [...entry.participant.audioTrackPublications.values()] : [];
+               const isLocal = entry.participant === liveKitRoom.localParticipant;
+               const hasMic = isLocal ? Boolean(liveLocalTrack) : publications.length > 0;
+               const muted = isLocal
+                 ? (!liveLocalTrack || liveLocalTrack.isMuted)
+                 : (publications.length ? publications.every(pub => pub.isMuted || !pub.track) : true);
+               mic.textContent = hasMic ? (muted ? "Mic muted" : "Mic on") : "Listening";
+               if (muted || !hasMic) mic.classList.add("muted");
+             }
+             right.append(mic);
+
+             if (isLiveHost && entry.participant && entry.identity !== String(currentUser.id)) {
+               const control = document.createElement("button"); control.type = "button";
+               control.className = "studio-btn";
+               const hostMuted = hostMutedParticipants.has(entry.identity);
+               control.textContent = hostMuted ? "🎙️ Allow mic" : "🔇 Mute mic";
+               control.title = hostMuted ? "Allow this invited participant to speak" : "Mute this invited participant";
+               control.addEventListener("click", async () => {
+                 control.disabled = true;
+                 try {
+                   const action = hostMutedParticipants.has(entry.identity) ? "unmute_participant" : "mute_participant";
+                   await callLiveModeration(action, { target_identity: entry.identity });
+                   if (action === "mute_participant") hostMutedParticipants.add(entry.identity);
+                   else hostMutedParticipants.delete(entry.identity);
+                   await refreshLiveParticipants();
+                 } catch (error) {
+                   showNotice(error.message || "Could not change this microphone. Check that the livekit-moderate Edge Function is deployed and configured.", "error");
+                   control.disabled = false;
+                 }
+               });
+               right.append(control);
+             }
+             row.append(info, right); list.append(row);
+           });
+           if (status) status.textContent = `${connected.length} connected · ${entries.length} invited/connected · Live updates enabled`;
          }
 
          function showEndLiveConfirm() {
            return new Promise(resolve => {
              const modal = document.createElement("div");
              modal.className = "delete-confirm-modal";
-             modal.innerHTML = '<div class="delete-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="endLiveConfirmTitle" aria-describedby="endLiveConfirmMessage"><h3 id="endLiveConfirmTitle">End this live session?</h3><p id="endLiveConfirmMessage">This will end the live session for everyone.</p><div class="delete-confirm-actions"><button type="button" class="delete-confirm-cancel">Cancel</button><button type="button" class="delete-confirm-yes">End live</button></div></div>';
+             modal.innerHTML = '<div class="delete-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="endLiveConfirmTitle" aria-describedby="endLiveConfirmMessage"><h3 id="endLiveConfirmTitle">End live?</h3><p id="endLiveConfirmMessage">This will end the session for everyone.</p><div class="delete-confirm-actions"><button type="button" class="delete-confirm-cancel">Cancel</button><button type="button" class="delete-confirm-yes">End live</button></div></div>';
              document.body.append(modal);
              document.body.style.overflow = "hidden";
              const finish = value => {
@@ -2630,6 +2690,8 @@ a:focus-visible {
            liveKitRoom.on(RoomEvent.ParticipantDisconnected, refreshLiveParticipants);
            liveKitRoom.on(RoomEvent.TrackMuted, refreshLiveParticipants);
            liveKitRoom.on(RoomEvent.TrackUnmuted, refreshLiveParticipants);
+           liveKitRoom.on(RoomEvent.LocalTrackPublished, refreshLiveParticipants);
+           liveKitRoom.on(RoomEvent.LocalTrackUnpublished, refreshLiveParticipants);
            liveKitRoom.on(RoomEvent.Disconnected, () => { if (liveRoomModal) { const p = liveRoomModal.querySelector("#liveParticipantStatus"); if (p) p.textContent = "Disconnected from the live room."; } });
            try {
              await liveKitRoom.connect(credentials.server_url, credentials.token);
@@ -2653,7 +2715,8 @@ a:focus-visible {
              }
              buildLiveRoomModal(session, liveRole);
              await refreshLiveParticipants();
-             liveParticipantRefreshTimer = setInterval(refreshLiveParticipants, 6000);
+             if (liveParticipantRefreshTimer) clearInterval(liveParticipantRefreshTimer);
+             liveParticipantRefreshTimer = setInterval(() => refreshLiveParticipants().catch(console.warn), 6000);
              if (starting) {
                $("startLiveBtn").hidden = true; $("stopLiveBtn").hidden = false;
                setStudioStatus("liveStatus", `🔴 You are LIVE: ${session.title}. Your room is powered by LiveKit.`);
@@ -3158,6 +3221,44 @@ async function loadMacTalkMemberId(user) {
         // AUTHENTICATION
         // =========================================
 
+        function startLiveSessionRealtime() {
+          if (liveSessionRealtimeChannel) return;
+          liveSessionRealtimeChannel = supabase.channel("mactalk-live-session-updates")
+            .on("postgres_changes", { event: "*", schema: "public", table: "live_sessions" }, async payload => {
+              const changed = payload.new || payload.old || {};
+              if (changed.id && activeLiveId && String(changed.id) === String(activeLiveId) && changed.status === "ended" && !isLiveHost) {
+                await disconnectLiveKitRoom();
+                showNotice("The host ended this live session.");
+              }
+              await loadLiveSessions();
+              if (PAGE_MODE === "studio") await loadUpcomingLives();
+            })
+            .subscribe(status => {
+              if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+                console.warn("Live session realtime subscription status:", status);
+              }
+            });
+
+          // Fallback refresh keeps the page current if Realtime is not enabled
+          // for live_sessions in the Supabase publication.
+          if (!liveSessionFallbackTimer) {
+            liveSessionFallbackTimer = setInterval(async () => {
+              if (document.visibilityState !== "visible" || !currentUser) return;
+              try {
+                await loadLiveSessions();
+                if (PAGE_MODE === "studio") await loadUpcomingLives();
+                if (activeLiveId && !isLiveHost) {
+                  const { data, error } = await supabase.from("live_sessions").select("status").eq("id", activeLiveId).maybeSingle();
+                  if (!error && data?.status === "ended") {
+                    await disconnectLiveKitRoom();
+                    showNotice("The host ended this live session.");
+                  }
+                }
+              } catch (error) { console.warn("Live session background refresh:", error); }
+            }, 5000);
+          }
+        }
+
         async function handleSession(session) {
           if (signingOut) return;
 
@@ -3169,6 +3270,7 @@ async function loadMacTalkMemberId(user) {
           }
 
           currentUser = session.user;
+          startLiveSessionRealtime();
           renderProfile(currentUser);
 
           loadingScreen.hidden = true;
