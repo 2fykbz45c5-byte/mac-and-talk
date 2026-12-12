@@ -1502,7 +1502,7 @@ a:focus-visible {
 
                 <!-- CREATOR STUDIO -->
                 <section class="page-panel active" id="studioPage">
-                    <div class="studio-intro studio-main-intro"><div><h2>🎙️ Your Creator Studio</h2><p>See sessions created by you, assigned by the admin, or shared with you. Open any session to view its details, edit your own session, or start/join it.</p></div><button type="button" class="studio-btn yellow" id="openStudioToolsBtn">＋ Create / manage</button></div>
+                    <div class="studio-intro studio-main-intro"><div><h2>🎙️ Your Creator Studio</h2><p>See sessions created by you, assigned by the admin, or shared with you. Open any session to view its details, edit your own session, or start/join it.</p><div class="creator-studio-code"><span class="creator-studio-code-label">Your invitation code</span><strong id="creatorStudioInviteCode">Loading…</strong><button type="button" id="copyCreatorStudioInviteCodeBtn" disabled>Copy code</button></div></div><button type="button" class="studio-btn yellow" id="openStudioToolsBtn">＋ Create / manage</button></div>
                     <div class="section-heading" style="margin-top:8px"><div><h2>My sessions</h2><p>Your upcoming lives, admin-assigned sessions and invitations</p></div><button type="button" class="join-btn" id="refreshMySessionsBtn">↻ Refresh</button></div>
                     <div class="session-grid" id="mySessionsDashboard"><div class="empty-state">Loading your sessions…</div></div>
                     <div class="studio-tools-modal" id="studioToolsModal" hidden>
@@ -2744,25 +2744,56 @@ async function loadMacTalkMemberId(user) {
 
 
         async function loadPersonalInviteCode(user) {
-          const codeEl=$("profileInviteCode"), copyBtn=$("copyInviteCodeBtn");
-          if(!codeEl || !user?.id) return;
-          codeEl.textContent="Generating…";
+          const profileCodeEl = $("profileInviteCode");
+          const profileCopyBtn = $("copyInviteCodeBtn");
+          const topbarCodeEl = $("studioInviteCode");
+          const topbarCopyBtn = $("copyStudioInviteCodeBtn");
+          const studioCodeEl = $("creatorStudioInviteCode");
+          const studioCopyBtn = $("copyCreatorStudioInviteCodeBtn");
+          const codeElements = [profileCodeEl, topbarCodeEl, studioCodeEl].filter(Boolean);
+          const copyButtons = [profileCopyBtn, topbarCopyBtn, studioCopyBtn].filter(Boolean);
+
+          if (!user?.id) {
+            codeElements.forEach(el => el.textContent = "Sign in to view your code");
+            return;
+          }
+
+          codeElements.forEach(el => el.textContent = "Loading…");
+          copyButtons.forEach(btn => btn.disabled = true);
+
           try {
-            const {data,error}=await supabase.rpc("ensure_my_invite_code");
-            if(error) throw error;
-            const code=String(Array.isArray(data)?data[0]?.invite_code||data[0]:data?.invite_code||data||"").toUpperCase();
-            if(!/^MT-[A-Z0-9]{6}$/.test(code)) throw new Error("The server returned an invalid invitation code.");
-            codeEl.textContent=code; copyBtn.disabled=false;
-            const studioCode=$("studioInviteCode"), studioCopy=$("copyStudioInviteCodeBtn");
-            if(studioCode) studioCode.textContent=code;
-            if(studioCopy){studioCopy.disabled=false;studioCopy.onclick=async()=>{try{await navigator.clipboard.writeText(code.replace(/^MT-/i,""));studioCopy.textContent="Copied ✓";setTimeout(()=>studioCopy.textContent="Copy code",1800);}catch(_){studioCopy.textContent="Select and copy";}};}
-            copyBtn.onclick=async()=>{try{await navigator.clipboard.writeText(code.replace(/^MT-/i,""));copyBtn.textContent="Copied ✓";setTimeout(()=>copyBtn.textContent="Copy code",1800);}catch(_){copyBtn.textContent="Select and copy";}};
-          } catch(error) {
-            console.error("Personal invitation code:",error);
-            codeEl.textContent="Setup required"; copyBtn.disabled=true;
-            if($("studioInviteCode")) $("studioInviteCode").textContent="Setup required";
-            if($("copyStudioInviteCodeBtn")) $("copyStudioInviteCodeBtn").disabled=true;
-            const status=$("friendInviteStatus"); if(status) status.textContent="Personal invitation codes need the SQL setup in the companion file. "+(error.message||"");
+            const { data, error } = await supabase.rpc("ensure_my_invite_code");
+            if (error) throw error;
+            const code = String(Array.isArray(data)
+              ? (data[0]?.invite_code || data[0] || "")
+              : (data?.invite_code || data || "")).toUpperCase().trim();
+            if (!/^MT-[A-Z0-9]{6}$/.test(code)) {
+              throw new Error("The server returned an invalid invitation code.");
+            }
+
+            codeElements.forEach(el => el.textContent = code);
+            const copyCode = async (button) => {
+              if (!button) return;
+              button.disabled = false;
+              button.onclick = async () => {
+                try {
+                  await navigator.clipboard.writeText(code.replace(/^MT-/i, ""));
+                  const oldText = button.textContent;
+                  button.textContent = "Copied ✓";
+                  setTimeout(() => { button.textContent = oldText || "Copy code"; }, 1800);
+                } catch (copyError) {
+                  console.warn("Clipboard access failed:", copyError);
+                  button.textContent = "Copy unavailable";
+                }
+              };
+            };
+            copyButtons.forEach(copyCode);
+          } catch (error) {
+            console.error("Personal invitation code:", error);
+            codeElements.forEach(el => el.textContent = "Setup required");
+            copyButtons.forEach(btn => btn.disabled = true);
+            const status = $("friendInviteStatus");
+            if (status) status.textContent = "Personal invitation codes need the SQL setup in the companion file. " + (error.message || "");
           }
         }
 
@@ -3235,6 +3266,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 #modeWorkflow .studio-card h3{font-weight:850}
 #modeWorkflow .studio-form input:focus,#modeWorkflow .studio-form textarea:focus,#modeWorkflow .studio-form select:focus{outline:none;border-color:#2677e8;box-shadow:0 0 0 3px rgba(38,119,232,.12)}
 @media(max-width:760px){.mode-options{grid-template-columns:1fr}.mode-option{min-height:155px}.mode-option::after{padding-top:12px}}
+
+.creator-studio-code{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;padding:10px 13px;background:#f3f6fb;border:1px solid #dbe4f0;border-radius:12px;width:fit-content;max-width:100%;}
+.creator-studio-code-label{font-size:12px;font-weight:700;color:#52647b;}
+.creator-studio-code strong{font-size:15px;letter-spacing:1.5px;color:#10243e;}
+.creator-studio-code button{border:0;border-radius:8px;background:#ffc629;color:#10243e;font-weight:800;padding:7px 11px;cursor:pointer;}
+.creator-studio-code button:disabled{opacity:.55;cursor:wait;}
+@media(max-width:640px){.creator-studio-code{width:100%;}.studio-main-intro{align-items:flex-start;flex-direction:column;}}
 </style>
 
 
