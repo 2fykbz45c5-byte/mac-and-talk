@@ -2454,8 +2454,67 @@ a:focus-visible {
              });
              if (status) status.textContent = `${participants.length} participant(s) connected · Updated just now`;
            } catch (e) {
-             if (status) status.textContent = e.message || "Participant list is temporarily unavailable.";
+             // Keep the participant list useful even when the moderation Edge Function
+             // is unavailable: LiveKit itself already knows who is connected.
+             const connected = [];
+             if (liveKitRoom?.localParticipant) connected.push(liveKitRoom.localParticipant);
+             if (liveKitRoom?.remoteParticipants) connected.push(...liveKitRoom.remoteParticipants.values());
+             list.replaceChildren();
+             if (!connected.length) {
+               const empty = document.createElement("p");
+               empty.className = "studio-status";
+               empty.textContent = "No participants are connected yet.";
+               list.append(empty);
+             } else {
+               connected.forEach(participant => {
+                 const isLocal = participant === liveKitRoom.localParticipant;
+                 const row = document.createElement("div"); row.className = "live-participant-row";
+                 const info = document.createElement("div"); info.style.minWidth = "0";
+                 const name = document.createElement("strong");
+                 name.textContent = isLocal
+                   ? (currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.display_name || currentUser?.email?.split("@")[0] || "You")
+                   : (participant.name || participant.identity || "Mac&Talk member");
+                 const detail = document.createElement("div");
+                 detail.style.cssText = "font-size:10px;color:#758195;margin-top:3px;overflow-wrap:anywhere";
+                 detail.textContent = isLocal ? "You" : (isLiveHost ? "Connected participant" : "Participant");
+                 info.append(name, detail);
+                 const mic = document.createElement("span");
+                 mic.className = "mic-state";
+                 const audioPublications = participant.audioTrackPublications ? [...participant.audioTrackPublications.values()] : [];
+                 const hasMic = isLocal ? Boolean(liveLocalTrack) : audioPublications.length > 0;
+                 const muted = isLocal
+                   ? !liveLocalTrack || liveLocalTrack.isMuted
+                   : (audioPublications.length ? audioPublications.every(pub => pub.isMuted || !pub.track) : true);
+                 mic.classList.toggle("muted", muted);
+                 mic.textContent = hasMic ? (muted ? "Mic muted" : "Mic on") : "Listening";
+                 row.append(info, mic); list.append(row);
+               });
+             }
+             if (status) status.textContent = "Showing connected participants. Host microphone controls are temporarily unavailable.";
+             console.warn("Live moderation participant request failed; showing LiveKit participants instead:", e);
            }
+         }
+
+         function showEndLiveConfirm() {
+           return new Promise(resolve => {
+             const modal = document.createElement("div");
+             modal.className = "delete-confirm-modal";
+             modal.innerHTML = '<div class="delete-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="endLiveConfirmTitle" aria-describedby="endLiveConfirmMessage"><h3 id="endLiveConfirmTitle">End this live session?</h3><p id="endLiveConfirmMessage">This will end the live session for everyone.</p><div class="delete-confirm-actions"><button type="button" class="delete-confirm-cancel">Cancel</button><button type="button" class="delete-confirm-yes">End live</button></div></div>';
+             document.body.append(modal);
+             document.body.style.overflow = "hidden";
+             const finish = value => {
+               modal.remove();
+               document.body.style.overflow = "";
+               document.removeEventListener("keydown", onKeyDown);
+               resolve(value);
+             };
+             const onKeyDown = event => { if (event.key === "Escape") finish(false); };
+             modal.querySelector(".delete-confirm-cancel").addEventListener("click", () => finish(false));
+             modal.querySelector(".delete-confirm-yes").addEventListener("click", () => finish(true));
+             modal.addEventListener("click", event => { if (event.target === modal) finish(false); });
+             document.addEventListener("keydown", onKeyDown);
+             modal.querySelector(".delete-confirm-cancel").focus();
+           });
          }
 
          async function disconnectLiveKitRoom({ endedByHost = false } = {}) {
@@ -2530,7 +2589,7 @@ a:focus-visible {
            const leave = document.createElement("button"); leave.type = "button"; leave.className = "studio-btn danger"; leave.textContent = role === "host" ? "End live and leave" : "Leave session";
            leave.addEventListener("click", async () => {
              if (role === "host") {
-               if (!confirm("End this live session for everyone?")) return;
+               if (!await showEndLiveConfirm()) return;
                leave.disabled = true;
                try {
                  const { error } = await supabase.from("live_sessions").update({ status:"ended", updated_at:new Date().toISOString() }).eq("id", activeLiveId);
@@ -2655,7 +2714,7 @@ a:focus-visible {
 
          async function stopLive() {
            if (!activeLiveId || !isLiveHost) return;
-           if (!confirm("End this live session for everyone?")) return;
+           if (!await showEndLiveConfirm()) return;
            const stopButton = $("stopLiveBtn"); if (stopButton) stopButton.disabled = true;
            try {
              const { error } = await supabase.from("live_sessions").update({status:"ended",updated_at:new Date().toISOString()}).eq("id",activeLiveId);
