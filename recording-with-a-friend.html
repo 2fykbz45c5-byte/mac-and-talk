@@ -2779,30 +2779,42 @@ async function loadMacTalkMemberId(user) {
           const email = user.email || "No email available";
           const avatarText = initials(name);
 
-          $("welcomeName").textContent = name;
-          $("headerName").textContent = name;
-          $("headerAvatar").textContent = avatarText;
+          // Some profile-panel elements are intentionally absent from this
+          // simplified page. Update only elements that still exist.
+          const setText = (id, value) => {
+            const element = $(id);
+            if (element) element.textContent = value;
+          };
 
-          $("profileAvatar").textContent = avatarText;
-          $("profileName").textContent = name;
-          $("profileEmail").textContent = email;
-          $("profileFullName").textContent = name;
-          $("profileEmailRow").textContent = email;
-          $("profileUid").textContent = "Loading...";
-          loadMacTalkMemberId(user).then(id => { $("profileUid").textContent = id; if ($("welcomeMemberId")) $("welcomeMemberId").textContent = id; });
+          setText("welcomeName", name);
+          setText("headerName", name);
+          setText("headerAvatar", avatarText);
+
+          setText("profileAvatar", avatarText);
+          setText("profileName", name);
+          setText("profileEmail", email);
+          setText("profileFullName", name);
+          setText("profileEmailRow", email);
+          setText("profileUid", "Loading...");
+
+          loadMacTalkMemberId(user).then(id => {
+            setText("profileUid", id);
+            setText("welcomeMemberId", id);
+          }).catch(error => {
+            console.warn("Could not load member ID:", error);
+          });
+
           loadPersonalInviteCode(user);
 
-          $("profileVerified").textContent =
-            user.email_confirmed_at ? "Verified" : "Not verified";
-
-          $("accountStatus").textContent = "Active";
-
-          $("memberSince").textContent = user.created_at
+          setText("profileVerified",
+            user.email_confirmed_at ? "Verified" : "Not verified");
+          setText("accountStatus", "Active");
+          setText("memberSince", user.created_at
             ? formatDate(user.created_at, {
                 month: "short",
                 year: "numeric"
               })
-            : "Unknown";
+            : "Unknown");
         }
 
         // =========================================
