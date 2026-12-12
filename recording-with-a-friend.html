@@ -1326,7 +1326,7 @@ a:focus-visible {
 .session-detail-meta{display:grid;gap:7px;padding:13px;border-radius:12px;background:#f4f6fa;font-size:12px;color:var(--muted)}
 .session-detail-meta strong{color:var(--navy)}
 .session-detail-description{font-size:13px;line-height:1.7;margin:15px 0}
-.session-edit-form{margin:0 0 18px}
+.session-edit-form{margin:0 0 18px}.session-edit-form #editSessionStatus{display:none!important}.session-edit-form h3{margin-bottom:8px}.session-detail-invitees{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:12px;background:#fff}.session-detail-invitees h3{font-size:13px;margin-bottom:10px}.session-detail-invitees ul{display:grid;gap:8px;list-style:none}.session-detail-invitees li{padding:9px 11px;border-radius:9px;background:#f4f6fa;font-size:12px;color:var(--navy)}.mobile-sidebar-backdrop{display:none}.mobile-sidebar-backdrop.show{display:block;position:fixed;inset:0;z-index:999;background:rgba(8,20,36,.48);backdrop-filter:blur(2px)}
 @media(max-width:760px){.studio-main-intro{align-items:flex-start;flex-direction:column}.studio-main-intro .studio-btn{width:100%}.studio-tools-dialog,.session-details-dialog{padding:16px;border-radius:16px;max-height:94vh}.studio-tools-modal,.session-details-modal{padding:9px}.session-card-cover{height:145px}}
 
 
@@ -1340,15 +1340,15 @@ a:focus-visible {
 @media(max-width:1050px){#mySessionsDashboard{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:650px){#mySessionsDashboard{grid-template-columns:1fr!important}}
 .friend-code-entry .friend-check-btn{width:auto!important;min-width:0!important;padding:5px 9px!important;margin-left:7px;border:1px solid #d7e0ec!important;border-radius:7px!important;font-size:10px!important;line-height:1.1!important;font-weight:700!important;background:#f7f9fc!important;color:#34445b!important;box-shadow:none!important;transition:background .15s,border-color .15s!important}.friend-code-entry .friend-check-btn:hover{background:#edf3fa!important;border-color:#b9c9dc!important}.friend-code-entry .friend-check-btn:disabled{opacity:.55;cursor:wait}
-.friend-selected-list:empty{display:none}
+.friend-selected-list{display:grid;gap:9px;margin-top:10px;min-height:48px;padding:10px;border:1px dashed #cbd5e1;border-radius:11px;background:#f8fafd}.friend-selected-list:empty::before{content:"No friends added yet. Verified friends will appear here.";display:block;color:#758195;font-size:11px;font-weight:500;line-height:1.5;padding:5px 2px}.friend-selected-item{padding:9px 11px;min-height:40px}.friend-selected-item .friend-selected-name{font-size:12px}
 .friend-selected-item .friend-selected-name{min-width:0;overflow-wrap:anywhere;font-size:11px;font-weight:650;color:#26364b}.delete-confirm-modal{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:18px;background:rgba(8,20,36,.58);backdrop-filter:blur(4px)}.delete-confirm-modal[hidden]{display:none!important}.delete-confirm-dialog{width:min(100%,390px);padding:22px;border:1px solid #e5eaf1;border-radius:17px;background:#fff;box-shadow:0 24px 70px #08142640;animation:deleteConfirmIn .16s ease-out}.delete-confirm-dialog h3{margin:0 0 8px;color:#10243e;font-size:17px}.delete-confirm-dialog p{margin:0;color:#66758a;font-size:12px;line-height:1.6;overflow-wrap:anywhere}.delete-confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.delete-confirm-actions button{border:0;border-radius:9px;padding:9px 14px;font-size:12px;font-weight:750;cursor:pointer}.delete-confirm-cancel{background:#eef2f7;color:#26364b}.delete-confirm-yes{background:#b42318;color:#fff}.delete-confirm-yes:disabled{opacity:.55;cursor:wait}@keyframes deleteConfirmIn{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 
-.friend-schedule-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.friend-schedule-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}.friend-schedule-form>label:nth-of-type(2),.friend-schedule-form>label:nth-of-type(3){grid-column:auto}.friend-schedule-form>label:nth-of-type(1),.friend-schedule-form>label:nth-of-type(4),.friend-schedule-form>label:nth-of-type(5),.friend-schedule-form>label:nth-of-type(6){grid-column:1/-1}
 .friend-schedule-form label{display:grid;gap:7px}
 .friend-schedule-form label:nth-child(4),.friend-schedule-form label:nth-child(5),.friend-schedule-form label:nth-child(6),.friend-schedule-form>button,.friend-schedule-form>p{grid-column:1/-1}
 .friend-schedule-form input,.friend-schedule-form textarea{width:100%;box-sizing:border-box}
 .friend-schedule-form .friend-code-entry{display:flex;align-items:center;gap:0}
-.friend-schedule-form .friend-code-entry input{min-width:0}
+.friend-schedule-form .friend-code-entry input{min-width:0}.friend-selected-heading{display:block;margin-top:12px;color:#10243e;font-size:12px;font-weight:800}.friend-selected-area{grid-column:1/-1;padding:12px;border:1px solid #e3e9f1;border-radius:12px;background:#fff}
 .studio-modal-close{display:grid!important;place-items:center;flex:0 0 42px;width:42px;height:42px;min-width:42px;min-height:42px;background:#10243e!important;color:#fff!important;border:2px solid #ffc629!important;border-radius:50%!important;font-size:29px!important;font-weight:800;line-height:1;box-shadow:0 3px 12px #10243e35;visibility:visible!important;opacity:1!important}
 @media(max-width:760px){.topbar-invite-code{gap:5px;padding:5px 7px}.topbar-invite-label{display:none}.topbar-invite-code strong{font-size:11px}.topbar-invite-code button{padding:6px 7px;font-size:11px}.friend-schedule-form{grid-template-columns:1fr}}
 
@@ -1385,7 +1385,7 @@ a:focus-visible {
   </div>
   <button class="signout" id="sidebarSignOut" type="button">↪ &nbsp; Sign out</button>
 </aside>
-
+<div class="mobile-sidebar-backdrop" id="mobileSidebarBackdrop" aria-hidden="true"></div>
 
         <main class="main">
             <header class="topbar">
@@ -1519,7 +1519,7 @@ a:focus-visible {
                           <label>Friend invitation code
                             <div class="friend-code-entry"><span class="friend-code-prefix" aria-hidden="true">MT-</span><input id="friendSearchInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7P4X9" maxlength="6" /><button type="button" class="friend-check-btn" id="checkFriendCodeBtn">Check</button></div>
                             <span class="friend-code-help">Check each code to add more than one friend.</span>
-                            <div class="friend-selected-list" id="selectedFriendsList" aria-live="polite"></div>
+                            <div class="friend-selected-area"><strong class="friend-selected-heading">Invited friends</strong><div class="friend-selected-list" id="selectedFriendsList" aria-live="polite"></div></div>
                           </label>
                           <label>Live title<input id="friendLiveTitle" maxlength="100" placeholder="e.g. English speaking club" required /></label>
                           <label>Day and time<input id="friendLiveDate" type="datetime-local" required /></label>
@@ -1574,7 +1574,6 @@ a:focus-visible {
                       <label>Description<textarea id="editSessionDescription" maxlength="500"></textarea></label>
                       <label>Date and time<input id="editSessionDate" type="datetime-local" /></label>
                       <label>Change cover image<input id="editSessionCover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
-                      <p id="editSessionStatus" class="studio-status"></p>
                       <div class="studio-actions"><button class="studio-btn yellow" id="saveSessionEditBtn" type="submit">Save changes</button><button class="join-btn" type="button" id="cancelSessionEditBtn">Cancel</button></div>
                     </form>
       </div>
@@ -1938,6 +1937,8 @@ a:focus-visible {
         function openSessionDetails(session) {
           const modal = $("sessionDetailsModal"), body = $("sessionDetailsBody");
           if (!modal || !body) return;
+          body.hidden = false;
+          $("sessionEditForm").hidden = true;
           body.replaceChildren();
           $("sessionDetailsTitle").textContent = session.title || "Session details";
           if (session.cover_image_url) {
@@ -1954,7 +1955,26 @@ a:focus-visible {
           ];
           lines.forEach(([label,value]) => { const row=document.createElement("p"); const strong=document.createElement("strong"); strong.textContent=label+": "; row.append(strong,document.createTextNode(value)); meta.append(row); });
           body.append(meta);
-          const desc=document.createElement("p"); desc.className="session-detail-description"; desc.textContent=session.description || "No description provided."; body.append(desc);
+          const inviteBox=document.createElement("section"); inviteBox.className="session-detail-invitees";
+          const inviteHeading=document.createElement("h3"); inviteHeading.textContent="Invited friends"; inviteBox.append(inviteHeading);
+          const inviteList=document.createElement("ul"); inviteList.innerHTML='<li>Loading invited friends…</li>'; inviteBox.append(inviteList); body.append(inviteBox);
+          (async()=>{
+            try {
+              const {data:inviteRows,error:inviteErr}=await supabase.from("live_session_invitees").select("user_id").eq("session_id",session.id);
+              if(inviteErr) throw inviteErr;
+              inviteList.replaceChildren();
+              const ids=[...new Set((inviteRows||[]).map(x=>x.user_id).filter(Boolean))];
+              if(!ids.length){const li=document.createElement("li");li.textContent="No friends invited.";inviteList.append(li);return;}
+              const {data:profiles,error:profileErr}=await supabase.from("profiles").select("*").in("id",ids);
+              let profileRows=profiles||[];
+              if(profileErr || !profileRows.length){
+                const fallback=await supabase.from("profiles").select("*").in("user_id",ids);
+                if(!fallback.error) profileRows=fallback.data||[];
+              }
+              ids.forEach(uid=>{const profile=profileRows.find(x=>x.id===uid||x.user_id===uid);const li=document.createElement("li");li.textContent=profile?.full_name||profile?.display_name||profile?.name||"Mac&Talk member";inviteList.append(li);});
+            } catch(err){console.warn("Could not load invited friend names:",err);inviteList.replaceChildren();const li=document.createElement("li");li.textContent="Invited-friend names are unavailable.";inviteList.append(li);}
+          })();
+          if (session.description && String(session.description).trim()) { const desc=document.createElement("p"); desc.className="session-detail-description"; desc.textContent=session.description; body.append(desc); }
           const actions=document.createElement("div"); actions.className="studio-actions";
           const canManage = session.owner_id === currentUser?.id || session.host_user_id === currentUser?.id;
           if (canManage && session.status === "scheduled") {
@@ -1973,13 +1993,14 @@ a:focus-visible {
 
         function openSessionEdit(session) {
           $("sessionDetailsModal").hidden = false;
+          $("sessionDetailsBody").hidden = true;
+          $("sessionDetailsTitle").textContent = "Edit session";
           const form = $("sessionEditForm");
           if (!form) return;
           $("editSessionId").value = session.id;
           $("editSessionTitle").value = session.title || "";
           $("editSessionDescription").value = session.description || "";
           $("editSessionDate").value = session.scheduled_at ? new Date(new Date(session.scheduled_at).getTime()-new Date(session.scheduled_at).getTimezoneOffset()*60000).toISOString().slice(0,16) : "";
-          $("editSessionStatus").textContent = "Editing: " + (session.title || "session");
           $("editSessionCover").value = "";
           form.hidden = false;
           form.scrollIntoView({behavior:"smooth",block:"start"});
@@ -2125,7 +2146,7 @@ a:focus-visible {
         $("sessionDetailsModal")?.addEventListener("click",e=>{if(e.target===$("sessionDetailsModal")) $("sessionDetailsModal").hidden=true;});
         $("refreshMySessionsBtn")?.addEventListener("click",()=>loadLiveSessions().then(loadUpcomingLives).catch(e=>showNotice(e.message||"Could not refresh sessions.","error")));
 
-        $("cancelSessionEditBtn")?.addEventListener("click",()=>{$("sessionEditForm").hidden=true;});
+        $("cancelSessionEditBtn")?.addEventListener("click",()=>{$("sessionEditForm").hidden=true;$("sessionDetailsBody").hidden=false;$("sessionDetailsTitle").textContent="Session details";});
         $("sessionEditForm")?.addEventListener("submit",async e=>{
           e.preventDefault(); const id=$("editSessionId").value;
           const save=$("saveSessionEditBtn");save.disabled=true;
@@ -2134,7 +2155,7 @@ a:focus-visible {
             const cover=await uploadCoverImage($("editSessionCover").files?.[0],"live-covers");if(cover)patch.cover_image_url=cover;
             const {error}=await supabase.from("live_sessions").update(patch).eq("id",id);
             if(error)throw error;
-            $("sessionEditForm").hidden=true;$("sessionDetailsModal").hidden=true;showNotice("Session updated.");await loadLiveSessions();await loadUpcomingLives();
+            $("sessionEditForm").hidden=true;$("sessionDetailsBody").hidden=false;$("sessionDetailsModal").hidden=true;showNotice("Session updated.");await loadLiveSessions();await loadUpcomingLives();
           }catch(err){showNotice(err.message||"Could not update this session.","error");}
           finally{save.disabled=false;}
         });
@@ -3213,9 +3234,19 @@ setInterval(()=>{if(document.visibilityState==="visible")refreshNoticeSessions()
 </script>
 
 <script>
-/* mactalk-shared-menu-toggle */
-document.getElementById("menuToggle")?.addEventListener("click",()=>document.querySelector("#sidebar")?.classList.toggle("open"));
-document.addEventListener("click",e=>{const side=document.querySelector("#sidebar"),toggle=document.getElementById("menuToggle");if(window.innerWidth<=760&&side?.classList.contains("open")&&!side.contains(e.target)&&!toggle?.contains(e.target))side.classList.remove("open");});
+/* Mac&Talk mobile sidebar: toggle, backdrop, outside click and navigation close */
+(()=>{
+ const side=document.getElementById("sidebar"),toggle=document.getElementById("menuToggle"),backdrop=document.getElementById("mobileSidebarBackdrop");
+ if(!side||!toggle)return;
+ const close=()=>{side.classList.remove("open");backdrop?.classList.remove("show");document.body.style.overflow="";toggle.setAttribute("aria-expanded","false");};
+ const open=()=>{side.classList.add("open");backdrop?.classList.add("show");document.body.style.overflow="hidden";toggle.setAttribute("aria-expanded","true");};
+ toggle.setAttribute("aria-expanded","false");
+ toggle.addEventListener("click",()=>side.classList.contains("open")?close():open());
+ backdrop?.addEventListener("click",close);
+ side.querySelectorAll("a.nav-link").forEach(link=>link.addEventListener("click",close));
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+ window.addEventListener("resize",()=>{if(window.innerWidth>760)close();});
+})();
 </script>
 
 <script>
