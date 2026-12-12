@@ -4416,6 +4416,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .solo-recorder-modal{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:clamp(10px,3vw,24px);overflow:auto}
 .solo-recorder-backdrop{position:fixed;inset:0;background:rgba(8,18,35,.66);backdrop-filter:blur(5px)}
 .solo-recorder-dialog{position:relative;z-index:1;width:min(100%,1050px);max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(16px,2.5vw,28px);border-radius:22px;background:#f7f9fc;box-shadow:0 24px 80px rgba(0,0,0,.3)}
+/* Recording mode: keep session metadata stored in the form, but show only the recording workspace. */
+#soloRecorderModalContent #podcastRecorderCard > h3,
+#soloRecorderModalContent #podcastRecorderCard > p,
+#soloRecorderModalContent #podcastForm > label{display:none!important}
+#soloRecorderModalContent #podcastForm{margin-top:0}
+#soloRecorderModalContent #podcastForm .recording-tools{margin-top:0}
 .solo-recorder-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:0 0 17px;margin-bottom:17px;border-bottom:1px solid #e4e9f1}
 .solo-recorder-modal-head h3{font-size:22px;letter-spacing:-.5px;color:#10243e;margin:5px 0 0}
 #soloRecorderModalContent #podcastRecorderCard{display:block!important;margin:0!important;box-shadow:none!important}
