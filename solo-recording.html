@@ -1523,6 +1523,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   </div>
   <button class="signout" id="sidebarSignOut" type="button">↪ &nbsp; Sign out</button>
 </aside>
+<div id="sidebarBackdrop" class="sidebar-backdrop" hidden aria-hidden="true"></div>
 
 
         <main class="main">
@@ -1732,6 +1733,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                           </label>
                           <label class="solo-description-field">Description (optional)
                             <textarea id="soloSessionDescription" maxlength="700" placeholder="What is this session about?"></textarea>
+                          </label>
+                          <label class="solo-cover-field">Session cover image (optional)
+                            <input id="soloSessionCover" type="file" accept="image/png,image/jpeg,image/webp">
+                            <small>Choose a JPG, PNG or WebP image. It will appear on your saved session card.</small>
+                            <img id="soloSessionCoverPreview" alt="Session cover preview" hidden>
                           </label>
                           <label class="solo-mode-field">Mode
                             <input value="Solo Recording" readonly aria-readonly="true">
@@ -2306,19 +2312,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
           });
         });
 
-        $("menuToggle").addEventListener("click", () => {
-          sidebar?.classList.toggle("open");
+        // Mobile navigation: a single click handler (the old file registered it twice).
+        const menuButton = $("menuToggle");
+        const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+        const closeMobileMenu = () => {
+          sidebar?.classList.remove("open");
+          menuButton?.setAttribute("aria-expanded", "false");
+          if (sidebarBackdrop) sidebarBackdrop.hidden = true;
+        };
+        menuButton?.addEventListener("click", () => {
+          const isOpening = !sidebar?.classList.contains("open");
+          sidebar?.classList.toggle("open", isOpening);
+          menuButton.setAttribute("aria-expanded", String(isOpening));
+          if (sidebarBackdrop) sidebarBackdrop.hidden = !isOpening;
         });
-
+        sidebarBackdrop?.addEventListener("click", closeMobileMenu);
+        sidebar?.querySelectorAll("a").forEach(link => link.addEventListener("click", closeMobileMenu));
         document.addEventListener("click", event => {
-          if (
-            window.innerWidth <= 760 &&
-            sidebar?.classList.contains("open") &&
-            !sidebar.contains(event.target) &&
-            !$("menuToggle").contains(event.target)
-          ) {
-            sidebar.classList.remove("open");
-          }
+          if (window.innerWidth <= 760 && sidebar?.classList.contains("open") &&
+              !sidebar.contains(event.target) && !menuButton?.contains(event.target) &&
+              !sidebarBackdrop?.contains(event.target)) closeMobileMenu();
+        });
+        document.addEventListener("keydown", event => {
+          if (event.key === "Escape") closeMobileMenu();
         });
 
          // =========================================
@@ -3035,7 +3051,7 @@ async function loadMyLiveSessions() {
              if (podcastCoverPreviewUrl) { URL.revokeObjectURL(podcastCoverPreviewUrl); podcastCoverPreviewUrl = null; }
              $("podcastCoverPreviewWrap").hidden = true;
              setStudioStatus("recordStatus", "Submitted successfully and saved as pending admin approval. Expected review time: 24–48 hours. It will not appear publicly unless approved.");
-             showNotice("Submission saved. It is waiting for admin approval."); await loadPodcasts(); await loadMySubmissions(); await loadSoloSessions(); activeSoloSessionId = null; if ($("podcastRecorderCard")) $("podcastRecorderCard").hidden = true;
+             showNotice("Submission saved. It is waiting for admin approval."); await loadPodcasts(); await loadMySubmissions(); await loadSoloSessions(); activeSoloSessionId = null; if (typeof closeSoloRecorderModal === "function") closeSoloRecorderModal(); if ($("podcastRecorderCard")) $("podcastRecorderCard").hidden = true;
            } catch(e) { console.error(e); setStudioStatus("recordStatus", e.message || "Could not publish podcast.", true); }
            finally { btn.disabled=!podcastBlob?.size; otherBtn.disabled=!podcastBlob?.size; btn.textContent=asPrerecordedLive?"▶ Publish as Prerecorded Live":"📤 Publish Podcast"; }
          }
@@ -3286,6 +3302,12 @@ async function loadMacTalkMemberId(user) {
           $("soloSessionHost").value = row?.host_name || currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.name || currentUser?.email?.split("@")[0] || "";
           $("soloSessionTopic").value = row?.topic || "";
           $("soloSessionDescription").value = row?.description || "";
+          $("soloSessionCover").value = "";
+          const coverPreview = $("soloSessionCoverPreview");
+          if (coverPreview) {
+            coverPreview.hidden = !row?.cover_image_url;
+            coverPreview.src = row?.cover_image_url || "";
+          }
           setSoloMessage("", false, "soloSessionFormStatus");
           $("soloSessionModal").hidden = false;
           const studioTopbar = document.querySelector(".topbar");
@@ -3311,7 +3333,7 @@ async function loadMacTalkMemberId(user) {
           list.replaceChildren();
           let { data, error } = await supabase
             .from("solo_recording_sessions")
-            .select("id,user_id,title,topic,host_name,description,mode,status,created_at,updated_at")
+            .select("id,user_id,title,topic,host_name,description,cover_image_url,mode,status,created_at,updated_at")
             .eq("user_id", currentUser.id)
             .eq("mode", "solo_recording")
             .order("created_at", { ascending: false });
@@ -3359,6 +3381,14 @@ async function loadMacTalkMemberId(user) {
           for (const row of data) {
             const card = document.createElement("article");
             card.className = "solo-session-card";
+            if (row.cover_image_url) {
+              const cover = document.createElement("img");
+              cover.className = "solo-session-cover";
+              cover.src = row.cover_image_url;
+              cover.alt = (row.title || "Session") + " cover";
+              cover.loading = "lazy";
+              card.append(cover);
+            }
             const title = document.createElement("h4");
             title.textContent = row.title || "Untitled solo session";
             const topic = document.createElement("p");
@@ -3416,12 +3446,35 @@ async function loadMacTalkMemberId(user) {
           const wasEditing = Boolean(editingSoloSessionId);
           btn.disabled = true;
           btn.textContent = wasEditing ? "Updating…" : "Saving…";
+          let coverImageUrl = null;
+          try {
+            const coverFile = $("soloSessionCover")?.files?.[0];
+            if (coverFile) {
+              if (!/^image\\/(png|jpeg|webp)$/.test(coverFile.type) || coverFile.size > 5 * 1024 * 1024) {
+                throw new Error("Please choose a PNG, JPG or WebP image smaller than 5 MB.");
+              }
+              const safeExt = coverFile.type === "image/jpeg" ? "jpg" : coverFile.type.split("/")[1];
+              const coverPath = `${currentUser.id}/session-covers/${crypto.randomUUID()}.${safeExt}`;
+              const { error: coverUploadError } = await supabase.storage.from("podcasts").upload(coverPath, coverFile, {
+                contentType: coverFile.type, upsert: false
+              });
+              if (coverUploadError) throw coverUploadError;
+              const { data: publicCover } = supabase.storage.from("podcasts").getPublicUrl(coverPath);
+              coverImageUrl = publicCover?.publicUrl || null;
+            }
+          } catch (coverError) {
+            setSoloMessage(coverError.message || "Could not upload the cover image.", true, "soloSessionFormStatus");
+            btn.disabled = false;
+            btn.textContent = wasEditing ? "Update Session" : "Save Session";
+            return;
+          }
           const payload = {
             user_id: currentUser.id,
             title,
             topic,
             host_name: safeText($("soloSessionHost").value) || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || currentUser.email?.split("@")[0] || "Host",
             description: safeText($("soloSessionDescription").value),
+            ...(coverImageUrl ? { cover_image_url: coverImageUrl } : {}),
             mode: "solo_recording",
             updated_at: new Date().toISOString()
           };
@@ -3462,16 +3515,69 @@ async function loadMacTalkMemberId(user) {
           await loadSoloSessions();
         }
 
+        let soloRecorderModal = null;
+        let soloRecorderPlaceholder = null;
+        function openSoloRecorderModal() {
+          const recorderCard = $("podcastRecorderCard");
+          if (!recorderCard) return;
+          if (!soloRecorderModal) {
+            soloRecorderModal = document.createElement("div");
+            soloRecorderModal.className = "solo-recorder-modal";
+            soloRecorderModal.id = "soloRecorderModal";
+            soloRecorderModal.innerHTML = `
+              <div class="solo-recorder-backdrop" data-close-recorder></div>
+              <section class="solo-recorder-dialog" role="dialog" aria-modal="true" aria-labelledby="soloRecorderModalTitle">
+                <header class="solo-recorder-modal-head">
+                  <div><span class="solo-eyebrow">RECORDING WORKSPACE</span><h3 id="soloRecorderModalTitle">Your session is ready</h3></div>
+                  <button type="button" class="solo-modal-close" id="closeSoloRecorderModal" aria-label="Close recording workspace">×</button>
+                </header>
+                <div id="soloRecorderModalContent"></div>
+              </section>`;
+            document.body.appendChild(soloRecorderModal);
+            const close = closeSoloRecorderModal;
+            soloRecorderModal.querySelector("#closeSoloRecorderModal").addEventListener("click", close);
+            soloRecorderModal.querySelector("[data-close-recorder]").addEventListener("click", close);
+          }
+          if (!soloRecorderPlaceholder) {
+            soloRecorderPlaceholder = document.createComment("solo-recorder-card-position");
+            recorderCard.parentNode.insertBefore(soloRecorderPlaceholder, recorderCard);
+          }
+          $("soloRecorderModalContent").appendChild(recorderCard);
+          recorderCard.hidden = false;
+          soloRecorderModal.hidden = false;
+          document.body.style.overflow = "hidden";
+          document.querySelector(".topbar")?.classList.add("modal-hidden");
+          setTimeout(() => $("closeSoloRecorderModal")?.focus(), 20);
+        }
+        function closeSoloRecorderModal() {
+          if (!soloRecorderModal) return;
+          if (podcastRecorder && podcastRecorder.state !== "inactive") {
+            setStudioStatus("recordStatus", "Stop your recording before closing this workspace. Your recording is still in progress.", true);
+            return;
+          }
+          const recorderCard = $("podcastRecorderCard");
+          if (recorderCard && soloRecorderPlaceholder?.parentNode) {
+            soloRecorderPlaceholder.parentNode.insertBefore(recorderCard, soloRecorderPlaceholder);
+            soloRecorderPlaceholder.remove();
+            soloRecorderPlaceholder = null;
+          }
+          if (recorderCard) recorderCard.hidden = true;
+          soloRecorderModal.hidden = true;
+          const supportModal = $("podcastSupportModal");
+          const soloModal = $("soloSessionModal");
+          if ((!supportModal || supportModal.hidden) && (!soloModal || soloModal.hidden)) {
+            document.querySelector(".topbar")?.classList.remove("modal-hidden");
+            document.body.style.overflow = "";
+          }
+        }
         async function startSoloSession(row) {
           if (!row) return;
           activeSoloSessionId = row.id;
           $("podcastTitle").value = row.title || "";
+          $("podcastTopic").value = row.topic || "";
           $("podcastHosts").value = row.host_name || "";
-          $("podcastDescription").value = [row.topic ? "Topic: " + row.topic : "", row.description || ""].filter(Boolean).join("\n\n");
-          const recorderCard = $("podcastRecorderCard");
-          if (recorderCard) recorderCard.hidden = false;
-          const grid = document.querySelector("#studioPage .studio-grid");
-          if (grid) grid.scrollIntoView({behavior:"smooth", block:"start"});
+          $("podcastDescription").value = row.description || "";
+          openSoloRecorderModal();
           setStudioStatus("recordStatus", `Ready to record: ${row.title}. Your microphone will only be requested when you press Start Recording.`);
           const { error } = await supabase.from("solo_recording_sessions")
             .update({status:"in_progress", updated_at:new Date().toISOString()})
@@ -3525,6 +3631,18 @@ async function loadMacTalkMemberId(user) {
         $("cancelSoloSessionBtn")?.addEventListener("click", closeSoloSessionModal);
         $("soloSessionModal")?.querySelector("[data-close-solo-modal]")?.addEventListener("click", closeSoloSessionModal);
         $("soloSessionForm")?.addEventListener("submit", saveSoloSession);
+        $("soloSessionCover")?.addEventListener("change", event => {
+          const file = event.target.files?.[0];
+          const preview = $("soloSessionCoverPreview");
+          if (!preview) return;
+          if (!file) { preview.hidden = true; preview.removeAttribute("src"); return; }
+          if (!file.type.startsWith("image/")) { event.target.value = ""; return; }
+          preview.src = URL.createObjectURL(file);
+          preview.hidden = false;
+        });
+        document.addEventListener("keydown", event => {
+          if (event.key === "Escape" && soloRecorderModal && !soloRecorderModal.hidden) closeSoloRecorderModal();
+        });
         document.addEventListener("keydown", event => {
           if (event.key === "Escape" && $("soloSessionModal") && !$("soloSessionModal").hidden) closeSoloSessionModal();
         });
@@ -3699,9 +3817,7 @@ setInterval(()=>{if(document.visibilityState==="visible")refreshNoticeSessions()
 </script>
 
 <script>
-/* mactalk-shared-menu-toggle */
-document.getElementById("menuToggle")?.addEventListener("click",()=>document.querySelector("#sidebar")?.classList.toggle("open"));
-document.addEventListener("click",e=>{const side=document.querySelector("#sidebar"),toggle=document.getElementById("menuToggle");if(window.innerWidth<=760&&side?.classList.contains("open")&&!side.contains(e.target)&&!toggle?.contains(e.target))side.classList.remove("open");});
+/* Mobile navigation is wired once in the main Creator Studio script. */
 </script>
 
 <script>
@@ -4204,6 +4320,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   #studioPage #myPodcastHelpRequests.submission-list { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
+
+
+/* Mobile menu reliability + session and recorder modal polish */
+.sidebar-backdrop[hidden]{display:none!important}
+.sidebar-backdrop{display:none;position:fixed;inset:0;z-index:990;background:rgba(8,18,35,.48);backdrop-filter:blur(2px)}
+@media(max-width:760px){.sidebar-backdrop:not([hidden]){display:block}#sidebar.mt-sidebar{z-index:1000!important}}
+#menuToggle{position:relative;z-index:1002;touch-action:manipulation;min-width:44px;min-height:44px}
+#soloSessionCoverPreview{display:block;max-width:100%;width:min(100%,220px);max-height:145px;object-fit:cover;border-radius:12px;margin-top:9px;border:1px solid #e5e9f0}
+#soloSessionForm .solo-cover-field{grid-column:1/-1}
+.solo-session-cover{display:block;width:100%;height:145px;object-fit:cover;border-radius:12px;margin-bottom:13px;background:#eef2f7}
+.solo-recorder-modal[hidden]{display:none!important}
+.solo-recorder-modal{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:clamp(10px,3vw,24px);overflow:auto}
+.solo-recorder-backdrop{position:fixed;inset:0;background:rgba(8,18,35,.66);backdrop-filter:blur(5px)}
+.solo-recorder-dialog{position:relative;z-index:1;width:min(100%,1050px);max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(16px,2.5vw,28px);border-radius:22px;background:#f7f9fc;box-shadow:0 24px 80px rgba(0,0,0,.3)}
+.solo-recorder-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:0 0 17px;margin-bottom:17px;border-bottom:1px solid #e4e9f1}
+.solo-recorder-modal-head h3{font-size:22px;letter-spacing:-.5px;color:#10243e;margin:5px 0 0}
+#soloRecorderModalContent #podcastRecorderCard{display:block!important;margin:0!important;box-shadow:none!important}
+#soloRecorderModalContent #podcastRecorderCard[hidden]{display:block!important}
+@media(max-width:600px){.solo-recorder-modal{padding:8px}.solo-recorder-dialog{max-height:calc(100dvh - 16px);padding:14px;border-radius:16px}.solo-recorder-modal-head h3{font-size:18px}}
 </style>
 
 </body>
