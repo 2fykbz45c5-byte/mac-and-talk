@@ -3177,23 +3177,49 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   const sidebar = document.getElementById('sidebar');
   const toggle = document.getElementById('menuToggle');
   if (!sidebar || !toggle) return;
+
+  const mobile = () => window.matchMedia('(max-width: 800px)').matches;
+  const closeSidebar = () => {
+    sidebar.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+    sidebar.style.setProperty('transform', 'translateX(-105%)', 'important');
+    sidebar.style.setProperty('pointer-events', 'none', 'important');
+  };
+  const openSidebar = () => {
+    sidebar.classList.add('open');
+    toggle.setAttribute('aria-expanded', 'true');
+    sidebar.style.setProperty('transform', 'translateX(0)', 'important');
+    sidebar.style.setProperty('pointer-events', 'auto', 'important');
+  };
+
   toggle.setAttribute('type', 'button');
   toggle.setAttribute('aria-expanded', 'false');
   toggle.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
-    const isOpen = sidebar.classList.toggle('open');
-    toggle.setAttribute('aria-expanded', String(isOpen));
-    sidebar.style.setProperty('transform', isOpen ? 'translateX(0)' : 'translateX(-105%)', 'important');
-    sidebar.style.setProperty('pointer-events', isOpen ? 'auto' : 'none', 'important');
+    if (sidebar.classList.contains('open')) closeSidebar();
+    else openSidebar();
   }, true);
-  document.addEventListener('click', (event) => {
-    if (window.innerWidth <= 800 && sidebar.classList.contains('open') &&
-        !sidebar.contains(event.target) && !toggle.contains(event.target)) {
+
+  // Close the drawer whenever the user taps/clicks anywhere outside it.
+  document.addEventListener('pointerdown', (event) => {
+    if (!mobile() || !sidebar.classList.contains('open')) return;
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    const clickedInsideSidebar = path.includes(sidebar) || sidebar.contains(event.target);
+    const clickedToggle = path.includes(toggle) || toggle.contains(event.target);
+    if (!clickedInsideSidebar && !clickedToggle) closeSidebar();
+  }, true);
+
+  // Also support Escape and keep the drawer closed after switching to desktop width.
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sidebar.classList.contains('open')) closeSidebar();
+  });
+  window.addEventListener('resize', () => {
+    if (!mobile()) {
       sidebar.classList.remove('open');
+      sidebar.style.removeProperty('transform');
+      sidebar.style.removeProperty('pointer-events');
       toggle.setAttribute('aria-expanded', 'false');
-      sidebar.style.setProperty('transform', 'translateX(-105%)', 'important');
-      sidebar.style.setProperty('pointer-events', 'none', 'important');
     }
   });
 })();
