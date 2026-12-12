@@ -3155,5 +3155,49 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
  if(initialMode&&modes[initialMode])openMode(initialMode,false);
 })();
 </script>
+
+<style id="mobile-sidebar-fix">
+@media (max-width: 800px) {
+  #sidebar.mt-sidebar {
+    position: fixed !important; left: 0 !important; top: 0 !important; bottom: 0 !important;
+    width: 260px !important; min-width: 260px !important; height: 100dvh !important;
+    z-index: 10000 !important; transform: translateX(-105%) !important;
+    visibility: visible !important; pointer-events: none !important;
+  }
+  #sidebar.mt-sidebar.open {
+    transform: translateX(0) !important; pointer-events: auto !important;
+  }
+  #menuToggle { position: relative !important; z-index: 10001 !important;
+    display: inline-flex !important; pointer-events: auto !important; cursor: pointer !important; }
+  .main { margin-left: 0 !important; width: 100% !important; }
+}
+</style>
+<script id="mobile-sidebar-fix-script">
+(() => {
+  const sidebar = document.getElementById('sidebar');
+  const toggle = document.getElementById('menuToggle');
+  if (!sidebar || !toggle) return;
+  toggle.setAttribute('type', 'button');
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const isOpen = sidebar.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(isOpen));
+    sidebar.style.setProperty('transform', isOpen ? 'translateX(0)' : 'translateX(-105%)', 'important');
+    sidebar.style.setProperty('pointer-events', isOpen ? 'auto' : 'none', 'important');
+  }, true);
+  document.addEventListener('click', (event) => {
+    if (window.innerWidth <= 800 && sidebar.classList.contains('open') &&
+        !sidebar.contains(event.target) && !toggle.contains(event.target)) {
+      sidebar.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+      sidebar.style.setProperty('transform', 'translateX(-105%)', 'important');
+      sidebar.style.setProperty('pointer-events', 'none', 'important');
+    }
+  });
+})();
+</script>
+
 </body>
   </html>
