@@ -1762,7 +1762,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                         </form><div class="studio-status" id="liveStatus" role="status">Not live yet. Use headphones to reduce echo.</div>
                       </article>
                       <article class="studio-card" id="podcastRecorderCard" hidden>
-                        <h3>⏺️ Record a podcast</h3><p>Record your own voice, preview your audio, then submit it for admin approval. Nothing becomes public before approval.</p>
+                        <h3>⏺️ Record your session</h3><p>Start with recording controls only. After you stop, edit the sound, save a private draft, or send it to the admin for approval. Nothing is public before approval.</p>
                         <form id="podcastForm" class="studio-form">
                           <label>Session title <span aria-hidden="true" style="color:#b42318">*</span><input id="podcastTitle" maxlength="120" required placeholder="Enter your podcast/session title"></label>
                           <label>Topic <span style="font-weight:400;color:var(--muted)">(optional)</span><input id="podcastTopic" maxlength="180" placeholder="e.g. Technology, school life, sports, culture"></label>
@@ -1783,10 +1783,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                           <div class="trim-tools" id="trimTools" hidden>
                             <strong>Trim your recording (seconds)</strong>
                             <div><label>Start at<input id="trimStart" type="number" min="0" step="0.1" value="0"></label><label>End at<input id="trimEnd" type="number" min="0" step="0.1" value="0"></label></div>
-                            <button class="studio-btn" id="applyTrimBtn" type="button">Apply trim</button>
-                            <small>Preview first. Applying trim replaces the current preview; restart recording to make a new take.</small>
+                            <label style="display:block;margin:12px 0">Volume: <strong id="audioGainLabel">100%</strong>
+                              <input id="audioGain" type="range" min="0" max="200" step="5" value="100" style="width:100%">
+                              <small>Lower the volume or boost it up to 200%. Preview the result before saving.</small>
+                            </label>
+                            <button class="studio-btn" id="applyTrimBtn" type="button">Apply audio edits</button>
+                            <small>Set the start/end times to cut unwanted parts, then adjust volume. Applying edits replaces the current audio preview.</small>
                           </div>
-                          <div class="studio-actions"><button class="studio-btn" id="publishPodcastBtn" type="submit" disabled>📤 Publish Podcast (send for approval)</button><button class="studio-btn" id="publishAsLiveBtn" type="button" disabled>▶ Submit as Prerecorded Live</button></div>
+                          <div class="studio-actions" id="recordingFinishActions" hidden>
+                            <button class="studio-btn" id="saveRecordingDraftBtn" type="button">💾 Save as Draft</button>
+                            <button class="studio-btn yellow" id="publishPodcastBtn" type="submit" disabled>📤 Send Podcast for Approval</button>
+                            <button class="studio-btn" id="publishAsLiveBtn" type="button" disabled>▶ Submit as Ended Live</button>
+                          </div>
                         </div>
                         </form><div class="studio-status" id="recordStatus" role="status">Ready to record. Allow microphone access to begin. Submissions are reviewed by an admin, usually within 24–48 hours.</div><audio id="recordPreview" controls hidden style="width:100%;margin-top:12px"></audio>
                       </article>
@@ -2913,7 +2921,7 @@ async function loadMyLiveSessions() {
            if (!safeText($("podcastTitle").value)) { setStudioStatus("recordStatus", "Enter a podcast title before recording.", true); $("podcastTitle").focus(); return; }
            try {
              stopPodcastVisuals(); podcastChunks=[]; podcastBlob=null; podcastElapsedBeforePause=0; podcastPauseAt=0;
-             $("recordPreview").hidden=true;$("trimTools").hidden=true;$("publishPodcastBtn").disabled=true;$("publishAsLiveBtn").disabled=true;
+             $("recordPreview").hidden=true;$("trimTools").hidden=true;$("publishPodcastBtn").disabled=true;$("publishAsLiveBtn").disabled=true;$("recordingFinishActions").hidden=true;
              podcastMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
              const AudioContextClass=window.AudioContext||window.webkitAudioContext;
              if(AudioContextClass){podcastAudioContext=new AudioContextClass();podcastAnalyser=podcastAudioContext.createAnalyser();podcastAnalyser.fftSize=1024;podcastAudioContext.createMediaStreamSource(podcastMicStream).connect(podcastAnalyser);if(podcastAudioContext.state==="suspended")await podcastAudioContext.resume();}
@@ -2924,7 +2932,7 @@ async function loadMyLiveSessions() {
                podcastBlob=new Blob(podcastChunks,{type:podcastRecorder.mimeType||"audio/webm"});
                if(podcastPreviewUrl)URL.revokeObjectURL(podcastPreviewUrl);
                podcastPreviewUrl=URL.createObjectURL(podcastBlob);$("recordPreview").src=podcastPreviewUrl;$("recordPreview").hidden=false;
-               $("publishPodcastBtn").disabled=!podcastBlob.size;$("publishAsLiveBtn").disabled=!podcastBlob.size;
+               $("publishPodcastBtn").disabled=!podcastBlob.size;$("publishAsLiveBtn").disabled=!podcastBlob.size;$("recordingFinishActions").hidden=!podcastBlob.size;
                $("recordBtn").hidden=false;$("pauseRecordBtn").hidden=true;$("resumeRecordBtn").hidden=true;$("stopRecordBtn").hidden=true;$("restartRecordBtn").hidden=false;
                stopPodcastVisuals();
                const secs=Math.max(1,Math.round(podcastElapsedBeforePause));
@@ -2968,20 +2976,70 @@ async function loadMyLiveSessions() {
          }
          async function applyPodcastTrim(){
            if(!podcastBlob?.size)return;
-           const btn=$("applyTrimBtn");btn.disabled=true;btn.textContent="Trimming…";
+           const btn=$("applyTrimBtn");btn.disabled=true;btn.textContent="Applying edits…";
+           let context=null;
            try{
-             const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)throw new Error("Audio editing is not supported in this browser.");
-             const context=new AudioContextClass();const decoded=await context.decodeAudioData(await podcastBlob.arrayBuffer());
+             const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+             if(!AudioContextClass)throw new Error("Audio editing is not supported in this browser.");
+             context=new AudioContextClass();
+             const decoded=await context.decodeAudioData(await podcastBlob.arrayBuffer());
              const start=Number($("trimStart").value),end=Number($("trimEnd").value);
-             if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end>decoded.duration||end<=start)throw new Error(`Choose a start and end between 0 and ${decoded.duration.toFixed(1)} seconds, with end after start.`);
-             podcastBlob=audioBufferToWav(decoded,start,end);
-             if(podcastPreviewUrl)URL.revokeObjectURL(podcastPreviewUrl);podcastPreviewUrl=URL.createObjectURL(podcastBlob);
-             $("recordPreview").src=podcastPreviewUrl;$("recordPreview").load();$("trimStart").value="0";$("trimEnd").value=(end-start).toFixed(1);
-             setStudioStatus("recordStatus",`Trim applied. New duration: ${formatRecordTime(end-start)}. Preview before submitting.`);
-             await context.close();
-           }catch(e){setStudioStatus("recordStatus",e.message||"Could not trim this audio.",true);}
-           finally{btn.disabled=false;btn.textContent="Apply trim";}
+             const gainPercent=Number($("audioGain").value);
+             if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end>decoded.duration||end<=start)
+               throw new Error(`Choose a start and end between 0 and ${decoded.duration.toFixed(1)} seconds, with end after start.`);
+             if(!Number.isFinite(gainPercent)||gainPercent<0||gainPercent>200)throw new Error("Choose a volume between 0% and 200%.");
+             const rate=decoded.sampleRate;
+             const first=Math.floor(start*rate),last=Math.min(decoded.length,Math.floor(end*rate));
+             const frames=last-first;
+             if(frames<1)throw new Error("The selected audio section is too short.");
+             const channels=decoded.numberOfChannels;
+             const edited=new AudioBuffer({length:frames,numberOfChannels:channels,sampleRate:rate});
+             const gain=gainPercent/100;
+             for(let ch=0;ch<channels;ch++){
+               const source=decoded.getChannelData(ch).subarray(first,last);
+               const target=edited.getChannelData(ch);
+               for(let i=0;i<frames;i++)target[i]=Math.max(-1,Math.min(1,source[i]*gain));
+             }
+             podcastBlob=audioBufferToWav(edited,0,edited.duration);
+             if(podcastPreviewUrl)URL.revokeObjectURL(podcastPreviewUrl);
+             podcastPreviewUrl=URL.createObjectURL(podcastBlob);
+             $("recordPreview").src=podcastPreviewUrl;$("recordPreview").load();
+             $("trimStart").value="0";$("trimEnd").value=(end-start).toFixed(1);
+             $("audioGain").value="100";$("audioGainLabel").textContent="100%";
+             setStudioStatus("recordStatus",`Audio edits applied: trimmed to ${formatRecordTime(end-start)} and volume set to ${gainPercent}%. Preview the edited audio.`);
+           }catch(e){setStudioStatus("recordStatus",e.message||"Could not edit this audio.",true);}
+           finally{if(context)await context.close().catch(()=>{});btn.disabled=false;btn.textContent="Apply audio edits";}
          }
+         $("audioGain")?.addEventListener("input",()=>{$("audioGainLabel").textContent=$("audioGain").value+"%";});
+
+         async function saveRecordingAsDraft(){
+           if(!currentUser||!activeSoloSessionId||!podcastBlob?.size){
+             setStudioStatus("recordStatus","Record audio first, then save it as a draft.",true);return;
+           }
+           const btn=$("saveRecordingDraftBtn");btn.disabled=true;btn.textContent="Saving draft…";
+           let uploadedPath=null;
+           try{
+             const ext=podcastBlob.type.includes("wav")?"wav":(podcastBlob.type.includes("mp4")?"m4a":"webm");
+             const newPath=`${currentUser.id}/solo-drafts/${activeSoloSessionId}/${crypto.randomUUID()}.${ext}`;
+             const contentType=podcastBlob.type.includes("wav")?"audio/wav":(podcastBlob.type.includes("mp4")?"audio/mp4":"audio/webm");
+             const {error:uploadError}=await supabase.storage.from("podcasts").upload(newPath,podcastBlob,{contentType,upsert:false});
+             if(uploadError)throw new Error("Draft audio upload failed: "+uploadError.message);
+             uploadedPath=newPath;
+             const duration=Number($("trimEnd").value)||0;
+             const {error:updateError}=await supabase.from("solo_recording_sessions").update({
+               audio_path:newPath,recording_duration:duration,status:"saved",updated_at:new Date().toISOString()
+             }).eq("id",activeSoloSessionId).eq("user_id",currentUser.id).eq("mode","solo_recording");
+             if(updateError)throw new Error("Draft details could not be saved: "+updateError.message);
+             setStudioStatus("recordStatus","Draft saved privately. It has NOT been sent to the admin and is NOT public. You can reopen this session later to continue managing it.");
+             showNotice("Recording saved as a private draft.");
+             await loadSoloSessions();
+           }catch(e){
+             if(uploadedPath)await supabase.storage.from("podcasts").remove([uploadedPath]).catch(()=>{});
+             console.error(e);setStudioStatus("recordStatus",e.message||"Could not save draft.",true);
+           }finally{btn.disabled=false;btn.textContent="💾 Save as Draft";}
+         }
+         $("saveRecordingDraftBtn")?.addEventListener("click",saveRecordingAsDraft);
+
          let podcastCoverPreviewUrl = null;
          const podcastCoverInput = $("podcastCoverFile");
          podcastCoverInput?.addEventListener("change", () => {
@@ -3043,7 +3101,7 @@ async function loadMyLiveSessions() {
              if (insertError) { await supabase.storage.from("podcasts").remove([path]); throw new Error("Podcast details could not be saved: "+insertError.message+". If the error mentions cover_image_url, add that column to podcast_episodes before retrying."); }
              if (activeSoloSessionId) {
                const { error: sessionStatusError } = await supabase.from("solo_recording_sessions")
-                 .update({ status: "submitted", updated_at: new Date().toISOString() })
+                 .update({ status: "submitted", audio_path: null, updated_at: new Date().toISOString() })
                  .eq("id", activeSoloSessionId).eq("user_id", currentUser.id).eq("mode", "solo_recording");
                if (sessionStatusError) console.warn("Podcast submitted, but solo session status was not updated:", sessionStatusError);
              }
@@ -3333,7 +3391,7 @@ async function loadMacTalkMemberId(user) {
           list.replaceChildren();
           let { data, error } = await supabase
             .from("solo_recording_sessions")
-            .select("id,user_id,title,topic,host_name,description,cover_image_url,mode,status,created_at,updated_at")
+            .select("id,user_id,title,topic,host_name,description,cover_image_url,audio_path,recording_duration,mode,status,created_at,updated_at")
             .eq("user_id", currentUser.id)
             .eq("mode", "solo_recording")
             .order("created_at", { ascending: false });
@@ -3577,12 +3635,36 @@ async function loadMacTalkMemberId(user) {
           $("podcastTopic").value = row.topic || "";
           $("podcastHosts").value = row.host_name || "";
           $("podcastDescription").value = row.description || "";
+          podcastBlob=null;podcastChunks=[];
+          $("recordPreview").hidden=true;$("recordPreview").removeAttribute("src");
+          $("trimTools").hidden=true;$("recordingFinishActions").hidden=true;
           openSoloRecorderModal();
-          setStudioStatus("recordStatus", `Ready to record: ${row.title}. Your microphone will only be requested when you press Start Recording.`);
-          const { error } = await supabase.from("solo_recording_sessions")
-            .update({status:"in_progress", updated_at:new Date().toISOString()})
-            .eq("id", row.id).eq("user_id", currentUser.id).eq("mode", "solo_recording");
-          if (error) console.warn("Could not update solo session status:", error);
+          if(row.audio_path){
+            setStudioStatus("recordStatus","Loading your saved draft audio…");
+            const {data:audioData,error:audioError}=await supabase.storage.from("podcasts").download(row.audio_path);
+            if(audioError)throw new Error("Could not open saved draft audio: "+audioError.message);
+            podcastBlob=audioData;
+            if(podcastPreviewUrl)URL.revokeObjectURL(podcastPreviewUrl);
+            podcastPreviewUrl=URL.createObjectURL(podcastBlob);
+            $("recordPreview").src=podcastPreviewUrl;$("recordPreview").hidden=false;
+            $("publishPodcastBtn").disabled=false;$("publishAsLiveBtn").disabled=false;
+            $("recordingFinishActions").hidden=false;$("trimTools").hidden=false;
+            $("trimStart").value="0";$("trimEnd").value=String(row.recording_duration||0);
+            if(!row.recording_duration){
+              const metaAudio=document.createElement("audio");metaAudio.src=podcastPreviewUrl;
+              await new Promise(resolve=>{metaAudio.onloadedmetadata=resolve;metaAudio.onerror=resolve;});
+              $("trimEnd").value=String(Number.isFinite(metaAudio.duration)?metaAudio.duration.toFixed(1):0);
+            }
+            setStudioStatus("Draft loaded. Preview it, trim unwanted sections, adjust volume, save again, or send it for approval.");
+          }else{
+            setStudioStatus("Ready to record: "+(row.title||"your session")+". Press Start Recording when ready.");
+          }
+          if(!row.audio_path){
+            const { error } = await supabase.from("solo_recording_sessions")
+              .update({status:"in_progress", updated_at:new Date().toISOString()})
+              .eq("id", row.id).eq("user_id", currentUser.id).eq("mode", "solo_recording");
+            if (error) console.warn("Could not update solo session status:", error);
+          }
           await loadSoloSessions();
         }
 
