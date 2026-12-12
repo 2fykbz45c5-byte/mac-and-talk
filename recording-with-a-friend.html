@@ -1329,6 +1329,21 @@ a:focus-visible {
 .session-edit-form{margin:0 0 18px}
 @media(max-width:760px){.studio-main-intro{align-items:flex-start;flex-direction:column}.studio-main-intro .studio-btn{width:100%}.studio-tools-dialog,.session-details-dialog{padding:16px;border-radius:16px;max-height:94vh}.studio-tools-modal,.session-details-modal{padding:9px}.session-card-cover{height:145px}}
 
+
+.topbar-invite-code{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #e3e9f1;border-radius:12px;background:#f7f9fc;white-space:nowrap}
+.topbar-invite-label{font-size:11px;color:var(--muted);font-weight:700}
+.topbar-invite-code strong{font-size:13px;letter-spacing:1px;color:var(--navy)}
+.topbar-invite-code button{border:0;border-radius:8px;background:var(--yellow);color:var(--navy);font-weight:800;padding:7px 10px;cursor:pointer}
+.create-friend-dialog{width:min(100%,620px)}
+.friend-schedule-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.friend-schedule-form label{display:grid;gap:7px}
+.friend-schedule-form label:nth-child(4),.friend-schedule-form label:nth-child(5),.friend-schedule-form label:nth-child(6),.friend-schedule-form>button,.friend-schedule-form>p{grid-column:1/-1}
+.friend-schedule-form input,.friend-schedule-form textarea{width:100%;box-sizing:border-box}
+.friend-schedule-form .friend-code-entry{display:flex;align-items:center;gap:0}
+.friend-schedule-form .friend-code-entry input{min-width:0}
+.studio-modal-close{display:grid!important;place-items:center;flex:0 0 42px;width:42px;height:42px;min-width:42px;min-height:42px;background:#10243e!important;color:#fff!important;border:2px solid #ffc629!important;border-radius:50%!important;font-size:29px!important;font-weight:800;line-height:1;box-shadow:0 3px 12px #10243e35;visibility:visible!important;opacity:1!important}
+@media(max-width:760px){.topbar-invite-code{gap:5px;padding:5px 7px}.topbar-invite-label{display:none}.topbar-invite-code strong{font-size:11px}.topbar-invite-code button{padding:6px 7px;font-size:11px}.friend-schedule-form{grid-template-columns:1fr}}
+
 </style></head>
 
 <body data-creator-mode="friend">
@@ -1377,6 +1392,8 @@ a:focus-visible {
                 </div>
 
                 <div class="topbar-right">
+
+<div class="topbar-invite-code" id="topbarInviteCodeWrap"><span class="topbar-invite-label">My code</span><strong id="studioInviteCode">Loading…</strong><button type="button" id="copyStudioInviteCodeBtn" disabled>Copy</button></div>
 
 <div class="notification-wrap" id="notificationWrap">
   <button type="button" class="notification-button" id="notificationButton" aria-label="Open session notifications" aria-expanded="false" aria-controls="notificationPanel">
@@ -1489,150 +1506,24 @@ a:focus-visible {
                     <div class="section-heading" style="margin-top:8px"><div><h2>My sessions</h2><p>Your upcoming lives, admin-assigned sessions and invitations</p></div><button type="button" class="join-btn" id="refreshMySessionsBtn">↻ Refresh</button></div>
                     <div class="session-grid" id="mySessionsDashboard"><div class="empty-state">Loading your sessions…</div></div>
                     <div class="studio-tools-modal" id="studioToolsModal" hidden>
-                      <div class="studio-tools-dialog" role="dialog" aria-modal="true" aria-labelledby="studioToolsTitle">
-                        <div class="studio-modal-head"><div><span class="mode-step">MAC&TALK WORKSPACE</span><h2 id="studioToolsTitle">Create or manage</h2></div><button type="button" class="studio-modal-close" data-close-studio-modal aria-label="Close">×</button></div>
-                        <div class="friend-invite-panel" id="studioPersonalCodePanel" style="margin-top:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>🔑 Your personal invitation code</h3><p style="margin:5px 0 0;color:var(--muted);font-size:12px">Share this code with friends so they can invite you to their own sessions.</p></div><div class="profile-invite-code-wrap"><strong id="studioInviteCode">Loading…</strong><button type="button" class="studio-btn yellow" id="copyStudioInviteCodeBtn" disabled>Copy code</button></div></div></div>
-<div class="mode-picker" id="modePicker">
-  <div class="mode-picker-heading"><span class="mode-step">STEP 1 · CHOOSE YOUR MODE</span><h2>What would you like to do today?</h2><p>Select a mode before opening the recording or live controls.</p></div>
-  <div class="mode-options" role="radiogroup" aria-label="Choose Creator Studio mode">
-    <button type="button" class="mode-option selected" data-mode="solo" aria-pressed="true"><span class="mode-emoji">🎙️</span><span class="mode-option-title">Solo Recording</span><span class="mode-option-desc">Record your voice and publish it as a podcast.</span><span class="mode-select-mark">✓</span></button>
-    <button type="button" class="mode-option" data-mode="friend" aria-pressed="false"><span class="mode-emoji">👥</span><span class="mode-option-title">Recording with a Friend</span><span class="mode-option-desc">Use an admin-assigned session to record together.</span><span class="mode-select-mark">✓</span></button>
-    <button type="button" class="mode-option" data-mode="live" aria-pressed="false"><span class="mode-emoji">🔴</span><span class="mode-option-title">Live Audio Session</span><span class="mode-option-desc">Broadcast in real time to listeners.</span><span class="mode-select-mark">✓</span></button>
-    <button type="button" class="mode-option" data-mode="join" aria-pressed="false"><span class="mode-emoji">📅</span><span class="mode-option-title">Join an Admin-Created Live</span><span class="mode-option-desc">Find a session assigned to you and join when available.</span><span class="mode-select-mark">✓</span></button>
-    <button type="button" class="mode-option" data-mode="replay" aria-pressed="false"><span class="mode-emoji">▶️</span><span class="mode-option-title">Prerecorded Live</span><span class="mode-option-desc">Record first, then publish the finished audio in public Lives.</span><span class="mode-select-mark">✓</span></button>
-  </div>
-  <div class="mode-picker-footer"><p id="modeSelectedSummary">Selected: Solo Recording</p><button type="button" class="studio-btn yellow" id="continueModeBtn">Continue with selected mode →</button></div>
-</div>
-<div id="modeWorkflow" hidden>
-  <div class="active-mode-bar"><div><span class="mode-step">STEP 2 · YOUR WORKSPACE</span><h3 id="activeModeTitle">Solo Recording</h3><p id="activeModeDescription">Record and review your audio before publishing.</p></div><button type="button" class="join-btn" id="changeModeBtn">← Change mode</button></div>
-
-                    <form id="sessionEditForm" class="studio-card studio-form session-edit-form" hidden>
-                      <h3>Edit your session</h3>
-                      <input id="editSessionId" type="hidden" />
-                      <label>Session title<input id="editSessionTitle" maxlength="100" required /></label>
-                      <label>Description<textarea id="editSessionDescription" maxlength="500"></textarea></label>
-                      <label>Date and time<input id="editSessionDate" type="datetime-local" /></label>
-                      <label>Change cover image<input id="editSessionCover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
-                      <p id="editSessionStatus" class="studio-status"></p>
-                      <div class="studio-actions"><button class="studio-btn yellow" id="saveSessionEditBtn" type="submit">Save changes</button><button class="join-btn" type="button" id="cancelSessionEditBtn">Cancel</button></div>
-                    </form>
-                    <section class="friend-invite-panel" id="friendInvitePanel" data-mode-section="friend" aria-labelledby="friendInviteHeading">
-                      <h3 id="friendInviteHeading">👥 Invite a friend & plan a live</h3>
-                      <p>Ask your friends for their personal invitation code. Enter only the six characters after <strong>MT-</strong> (for example, enter <strong>K7P4X9</strong>, not MT-K7P4X9). Add as many friends as you like, then schedule your live.</p>
-                      <div class="friend-invite-grid">
-                        <label>Friend invitation code (without MT-)
-                          <div class="friend-code-entry"><span class="friend-code-prefix" aria-hidden="true">MT-</span><input id="friendSearchInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7P4X9" maxlength="6" aria-describedby="friendCodeHelp" /><button type="button" class="studio-btn" id="addFriendCodeBtn">＋ Add friend</button></div>
-                          <small id="friendCodeHelp" class="friend-code-help">Enter exactly 6 letters or numbers. The MT- prefix is added automatically.</small>
-                        </label>
-                        <label>Live title
-                          <input id="friendLiveTitle" maxlength="100" placeholder="e.g. English speaking club" />
-                        </label>
-                        <label>Live date and time
-                          <input id="friendLiveDate" type="datetime-local" />
-                        </label>
-                        <label>Description (optional)
-                          <input id="friendLiveDescription" maxlength="400" placeholder="What will you talk about?" />
-                        </label>
-                        <label>Session cover image
-                          <input id="friendLiveCoverInput" type="file" accept="image/png,image/jpeg,image/webp" />
-                        </label>
-                      </div>
-                      <div id="friendSearchResults" class="friend-search-results" aria-live="polite"></div>
-                      <div id="friendSelected" class="friend-selected" hidden></div>
-                      <div id="selectedFriendsList" class="friend-selected-list" aria-live="polite"></div>
-                      <div class="studio-actions" style="margin-top:14px"><button type="button" class="studio-btn yellow" id="sendFriendInviteBtn" disabled>📨 Create scheduled live & send invite</button></div>
-                      <p id="friendInviteStatus" class="friend-invite-status" role="status">Search for a member to select who you want to invite.</p>
-                      <div class="upcoming-lives"><h3>📅 Coming Up — Your future lives</h3><div id="upcomingLivesList" class="upcoming-live-list"><div class="empty-state">Loading your scheduled lives…</div></div></div>
-                    </section>
-                    <article class="studio-card friend-live-card" id="friendLiveGuide" data-mode-section="friend" style="margin-bottom:18px">
-                      <div class="friend-live-head"><div class="friend-live-icon">🎙️</div><div><h3>Live Studio with Friends</h3><p>The administrator assigns you and your friend to the same session. The assigned host starts it, then both presenters join the room and speak together in real time.</p></div></div>
-                      <div class="friend-live-steps"><span>1. Admin assigns both presenters</span><span>2. Host starts the session</span><span>3. Friend joins as presenter</span><span>4. End and choose how to publish</span></div>
-                      <p class="friend-live-note">Use headphones and allow microphone access. The host's recording includes connected presenter audio when the browser supports audio mixing.</p>
-                    </article>
-                    <article class="studio-card" id="assignedSessionsPanel" data-mode-section="join friend" style="margin-bottom:18px">
-                      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>📅 Sessions assigned by the admin</h3><p>Sessions where you are the host or an invited presenter appear here. Choose a scheduled session to start it, or join one that is already live.</p></div><button class="studio-btn" id="refreshAssignedSessionsBtn" type="button">↻ Refresh sessions</button></div>
-                      <div class="session-grid" id="assignedSessions" style="margin-top:14px"><div class="empty-state">Loading your assigned sessions…</div></div>
-                    </article>
-                    <div class="studio-grid">
-                      <article class="studio-card">
-                        <h3>🔴 Start an audio live</h3><p>Go live with your microphone. Other signed-in Mac&Talk users can join and listen while your session is live.</p>
-                        <form id="liveForm" class="studio-form">
-                          <label>Start an admin-created scheduled session (optional)<select id="scheduledSessionSelect"><option value="">Create a new live session</option></select></label>
-                          <label>Live title<input id="liveTitle" maxlength="100" required placeholder="e.g. English speaking club"></label>
-                          <label>Description (optional)<textarea id="liveDescription" maxlength="500" placeholder="What will you talk about?"></textarea></label>
-<label>Live cover image (optional)<input id="liveCoverInput" type="file" accept="image/png,image/jpeg,image/webp"></label>
-                          <div class="studio-actions"><button class="studio-btn yellow" id="startLiveBtn" type="submit">🔴 Start Live</button><button class="studio-btn danger" id="stopLiveBtn" type="button" hidden>■ End Live</button></div>
-                        </form><div class="studio-status" id="liveStatus" role="status">Not live yet. Use headphones to reduce echo.</div>
-                      </article>
-                      <article class="studio-card">
-                        <h3>⏺️ Record a podcast</h3><p>Record audio directly in your browser, review it, then publish it for the community.</p>
-                        <form id="podcastForm" class="studio-form">
-                          <label>Podcast title<input id="podcastTitle" maxlength="120" required placeholder="Episode title"></label>
-                          <label>Description (optional)<textarea id="podcastDescription" maxlength="700" placeholder="Describe this episode"></textarea></label>
-<label>Podcast cover image (optional)<input id="podcastCoverInput" type="file" accept="image/png,image/jpeg,image/webp"></label>
-                          <div class="studio-actions"><button class="studio-btn yellow" id="recordBtn" type="button">⏺️ Start Recording</button><button class="studio-btn danger" id="stopRecordBtn" type="button" hidden>■ Stop Recording</button><button class="studio-btn" id="publishPodcastBtn" type="submit" disabled>📤 Publish Podcast</button><button class="studio-btn" id="publishAsLiveBtn" type="button" disabled>▶ Publish as Prerecorded Live</button></div>
-                        </form><div class="studio-status" id="recordStatus" role="status">Ready to record. Your browser may ask for microphone permission.</div><audio id="recordPreview" controls hidden style="width:100%;margin-top:12px"></audio>
-                      </article>
-                    </div>
-                    <div class="section-heading"><div><h2>Your live sessions</h2><p>Sessions you are currently hosting</p></div></div><div class="session-grid" id="myLiveSessions"></div>
-                </section>
+                      <div class="studio-tools-dialog create-friend-dialog" role="dialog" aria-modal="true" aria-labelledby="studioToolsTitle">
+                        <div class="studio-modal-head"><div><span class="mode-step">PLAN A LIVE WITH A FRIEND</span><h2 id="studioToolsTitle">Create a scheduled live</h2></div><button type="button" class="studio-modal-close" data-close-studio-modal aria-label="Close">×</button></div>
+                        <form id="friendScheduleForm" class="studio-form friend-schedule-form">
+                          <label>Friend invitation code
+                            <div class="friend-code-entry"><span class="friend-code-prefix" aria-hidden="true">MT-</span><input id="friendSearchInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7P4X9" maxlength="6" required /></div>
+                          </label>
+                          <label>Live title<input id="friendLiveTitle" maxlength="100" placeholder="e.g. English speaking club" required /></label>
+                          <label>Day and time<input id="friendLiveDate" type="datetime-local" required /></label>
+                          <label>Description<textarea id="friendLiveDescription" maxlength="400" placeholder="Describe your live…"></textarea></label>
+                          <label>Topic<input id="friendLiveTopic" maxlength="120" placeholder="e.g. Education, culture, technology" /></label>
+                          <label>Cover image<input id="friendLiveCoverInput" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+                          <button type="submit" class="studio-btn yellow" id="sendFriendInviteBtn">Create a Scheduled Live</button>
+                          <p id="friendInviteStatus" class="friend-invite-status" role="status">Enter your friend's code and the live details.</p>
+                        </form>
                       </div>
                     </div>
-
-                <!-- PODCAST LIBRARY -->
-                <section class="page-panel" id="podcastsPage">
-                  <div class="section-heading" style="margin-top:0"><div><h2>🎧 Podcast Library</h2><p>Listen to episodes published by the Mac&Talk community.</p></div><button class="join-btn" id="refreshPodcastsBtn" type="button">↻ Refresh</button></div>
-                  <div class="podcast-grid" id="podcastLibrary"><div class="empty-state">Loading podcasts…</div></div>
-                </section>
-
-                <!-- PROFILE -->
-                <section class="page-panel" id="profilePage">
-                    <div class="section-heading" style="margin-top:0">
-                        <div>
-                            <h2>My Profile</h2>
-                            <p>Your signed-in account information</p>
-                        </div>
-                    </div>
-
-                    <div class="profile-card">
-                        <div class="profile-header">
-                            <div class="avatar" id="profileAvatar">M</div>
-                            <div>
-                                <h3 id="profileName">Member</h3>
-                                <p id="profileEmail">Loading email...</p>
-                            </div>
-                        </div>
-
-                        <div class="profile-row">
-                            <span>Full name</span>
-                            <strong id="profileFullName">—</strong>
-                        </div>
-
-                        <div class="profile-row">
-                            <span>Email address</span>
-                            <strong id="profileEmailRow">—</strong>
-                        </div>
-
-                        <div class="profile-row">
-                            <span>Account status</span>
-                            <strong>Active</strong>
-                        </div>
-
-                        <div class="profile-row">
-                            <span>Email verified</span>
-                            <strong id="profileVerified">Not verified</strong>
-                        </div>
-
-                        <div class="profile-row">
-                            <span>Mac&Talk Member ID</span>
-                            <strong id="profileUid">—</strong>
-                        </div>
-                        <div class="profile-row invite-code-profile-row">
-                            <span>My personal invitation code</span>
-                            <div class="profile-invite-code-wrap"><strong id="profileInviteCode">Generating…</strong><button type="button" class="studio-btn yellow" id="copyInviteCodeBtn" disabled>Copy code</button></div>
-                            <small class="friend-code-help">Share this code only with people you want to invite. The MT- prefix is part of the displayed code.</small>
-                        </div>
-                    </div>
+                    <form id="liveForm" hidden><select id="scheduledSessionSelect"><option value="">Create a new live session</option></select><input id="liveTitle" required /><textarea id="liveDescription"></textarea><input id="liveCoverInput" type="file" /><button type="submit" id="startLiveBtn">Start</button><button type="button" id="stopLiveBtn" hidden>Stop</button></form><div id="liveStatus" hidden></div>
+                    <form id="podcastForm" hidden><input id="podcastTitle" required /><textarea id="podcastDescription"></textarea><input id="podcastCoverInput" type="file" /><button type="button" id="recordBtn">Record</button><button type="button" id="stopRecordBtn" hidden>Stop recording</button><button type="submit" id="publishPodcastBtn" disabled>Publish</button><button type="button" id="publishAsLiveBtn" disabled>Publish live</button></form><audio id="recordPreview" hidden></audio><div id="recordStatus" hidden></div>
                 </section>
 
                 <!-- SETTINGS -->
@@ -1667,7 +1558,16 @@ a:focus-visible {
     <div class="session-details-modal" id="sessionDetailsModal" hidden>
       <div class="session-details-dialog" role="dialog" aria-modal="true" aria-labelledby="sessionDetailsTitle">
         <div class="studio-modal-head"><div><span class="mode-step">SESSION</span><h2 id="sessionDetailsTitle">Session details</h2></div><button type="button" class="studio-modal-close" id="closeSessionDetails" aria-label="Close">×</button></div>
-        <div id="sessionDetailsBody"></div>
+        <div id="sessionDetailsBody"></div><form id="sessionEditForm" class="studio-card studio-form session-edit-form" hidden>
+                      <h3>Edit your session</h3>
+                      <input id="editSessionId" type="hidden" />
+                      <label>Session title<input id="editSessionTitle" maxlength="100" required /></label>
+                      <label>Description<textarea id="editSessionDescription" maxlength="500"></textarea></label>
+                      <label>Date and time<input id="editSessionDate" type="datetime-local" /></label>
+                      <label>Change cover image<input id="editSessionCover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+                      <p id="editSessionStatus" class="studio-status"></p>
+                      <div class="studio-actions"><button class="studio-btn yellow" id="saveSessionEditBtn" type="submit">Save changes</button><button class="join-btn" type="button" id="cancelSessionEditBtn">Cancel</button></div>
+                    </form>
       </div>
     </div>
 
@@ -2050,8 +1950,7 @@ a:focus-visible {
         }
 
         function openSessionEdit(session) {
-          $("sessionDetailsModal").hidden = true;
-          $("studioToolsModal").hidden = false;
+          $("sessionDetailsModal").hidden = false;
           const form = $("sessionEditForm");
           if (!form) return;
           $("editSessionId").value = session.id;
@@ -2091,9 +1990,10 @@ a:focus-visible {
           });
         }
 
-        $("openStudioToolsBtn")?.addEventListener("click",()=>{$("studioToolsModal").hidden=false;});
-        document.querySelectorAll("[data-close-studio-modal]").forEach(b=>b.addEventListener("click",()=>{$("studioToolsModal").hidden=true;}));
-        $("studioToolsModal")?.addEventListener("click",e=>{if(e.target===$("studioToolsModal")) $("studioToolsModal").hidden=true;});
+        $("openStudioToolsBtn")?.addEventListener("click",()=>{$("studioToolsModal").hidden=false;document.body.style.overflow="hidden";});
+        document.querySelectorAll("[data-close-studio-modal]").forEach(b=>b.addEventListener("click",()=>{$("studioToolsModal").hidden=true;document.body.style.overflow="";}));
+        $("studioToolsModal")?.addEventListener("click",e=>{if(e.target===$("studioToolsModal")){ $("studioToolsModal").hidden=true;document.body.style.overflow=""; }});
+        document.addEventListener("keydown",e=>{if(e.key==="Escape" && $("studioToolsModal") && !$("studioToolsModal").hidden){$("studioToolsModal").hidden=true;document.body.style.overflow="";}});
         $("closeSessionDetails")?.addEventListener("click",()=>{$("sessionDetailsModal").hidden=true;});
         $("sessionDetailsModal")?.addEventListener("click",e=>{if(e.target===$("sessionDetailsModal")) $("sessionDetailsModal").hidden=true;});
         $("refreshMySessionsBtn")?.addEventListener("click",()=>loadLiveSessions().then(loadUpcomingLives).catch(e=>showNotice(e.message||"Could not refresh sessions.","error")));
@@ -2107,7 +2007,7 @@ a:focus-visible {
             const cover=await uploadCoverImage($("editSessionCover").files?.[0],"live-covers");if(cover)patch.cover_image_url=cover;
             const {error}=await supabase.from("live_sessions").update(patch).eq("id",id);
             if(error)throw error;
-            $("sessionEditForm").hidden=true;$("studioToolsModal").hidden=true;showNotice("Session updated.");await loadLiveSessions();await loadUpcomingLives();
+            $("sessionEditForm").hidden=true;$("sessionDetailsModal").hidden=true;showNotice("Session updated.");await loadLiveSessions();await loadUpcomingLives();
           }catch(err){showNotice(err.message||"Could not update this session.","error");}
           finally{save.disabled=false;}
         });
@@ -2732,12 +2632,8 @@ a:focus-visible {
 
          $("refreshAssignedSessionsBtn")?.addEventListener("click", () => loadLiveSessions().then(loadUpcomingLives).catch(err => showNotice(err.message || "Could not refresh sessions.", "error")));
 
-        // Friend lookup, scheduled invitations, and the user's upcoming live list.
-        let selectedFriends = [];
+        // Create a scheduled live with one friend using their invitation code.
         const friendSearchInput = $("friendSearchInput");
-        const friendResults = $("friendSearchResults");
-        const selectedFriendsList = $("selectedFriendsList");
-        const addFriendCodeBtn = $("addFriendCodeBtn");
         const friendInviteStatus = $("friendInviteStatus");
         const friendInviteBtn = $("sendFriendInviteBtn");
         const friendDateInput = $("friendLiveDate");
@@ -2747,39 +2643,41 @@ a:focus-visible {
           friendDateInput.min = new Date(Date.now() + 5 * 60 * 1000).toISOString().slice(0,16);
           friendDateInput.value = new Date(soon.getTime() - soon.getTimezoneOffset()*60000).toISOString().slice(0,16);
         }
-        function renderSelectedFriends() {
-          selectedFriendsList.replaceChildren();
-          selectedFriends.forEach(friend => {
-            const row=document.createElement("div"); row.className="friend-selected-item";
-            const label=document.createElement("span"); label.textContent=friend.name+" · "+friend.code;
-            const remove=document.createElement("button"); remove.type="button"; remove.textContent="Remove";
-            remove.addEventListener("click",()=>{selectedFriends=selectedFriends.filter(x=>x.id!==friend.id);renderSelectedFriends();friendInviteBtn.disabled=selectedFriends.length===0;});
-            row.append(label,remove); selectedFriendsList.append(row);
-          });
-          if (!selectedFriends.length) { const hint=document.createElement("small"); hint.className="friend-code-help"; hint.textContent="No friends added yet."; selectedFriendsList.append(hint); }
-          friendInviteBtn.disabled=selectedFriends.length===0;
-        }
-        async function addFriendByCode() {
-          const typed=String(friendSearchInput.value||"").trim().toUpperCase().replace(/^MT-/,"").replace(/\s+/g,"");
-          if(!/^[A-Z0-9]{6}$/.test(typed)){friendInviteStatus.textContent="Enter the 6-character code only, without MT-.";friendSearchInput.focus();return;}
-          addFriendCodeBtn.disabled=true; friendInviteStatus.textContent="Checking invitation code…";
-          try {
+        friendSearchInput?.addEventListener("input",()=>{friendSearchInput.value=friendSearchInput.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);});
+        $("friendScheduleForm")?.addEventListener("submit",async event=>{
+          event.preventDefault();
+          const typed=String(friendSearchInput?.value||"").trim().toUpperCase().replace(/^MT-/i,"").replace(/\s+/g,"");
+          const title=safeText($("friendLiveTitle")?.value);
+          const rawDate=friendDateInput?.value;
+          const description=safeText($("friendLiveDescription")?.value);
+          const topic=safeText($("friendLiveTopic")?.value);
+          const scheduledAt=rawDate?new Date(rawDate):null;
+          if(!/^[A-Z0-9]{6}$/.test(typed)){friendInviteStatus.textContent="Enter the 6-character code only, without MT-.";friendSearchInput?.focus();return;}
+          if(!title){friendInviteStatus.textContent="Enter a title for your live.";return;}
+          if(!scheduledAt || Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime()<=Date.now()){friendInviteStatus.textContent="Choose a future day and time.";return;}
+          friendInviteBtn.disabled=true; friendInviteStatus.textContent="Checking the code and creating your scheduled live…";
+          try{
             const {data,error}=await supabase.rpc("lookup_friend_by_invite_code",{p_code:"MT-"+typed});
             if(error) throw new Error("Invitation-code lookup is not configured yet. Run the Mac&Talk invitation-code SQL setup. "+error.message);
             const found=Array.isArray(data)?data[0]:data;
             if(!found?.user_id) throw new Error("No Mac&Talk member was found for that code.");
             if(found.user_id===currentUser.id) throw new Error("You cannot invite your own account.");
-            if(selectedFriends.some(x=>x.id===found.user_id)) throw new Error("This friend is already on your invitation list.");
-            selectedFriends.push({id:found.user_id,name:found.display_name||"Mac&Talk member",code:"MT-"+typed});
-            renderSelectedFriends(); friendSearchInput.value=""; friendResults.replaceChildren();
-            friendInviteStatus.textContent="Friend added. You can enter another code to invite more people.";
-          } catch(error) { friendInviteStatus.textContent=error.message||"Could not validate this invitation code."; }
-          finally { addFriendCodeBtn.disabled=false; }
-        }
-        addFriendCodeBtn?.addEventListener("click",addFriendByCode);
-        renderSelectedFriends();
-        friendSearchInput?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();addFriendByCode();}});
-        friendSearchInput?.addEventListener("input",()=>{friendSearchInput.value=friendSearchInput.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);});
+            const name=currentUser.user_metadata?.full_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Mac&Talk member";
+            const coverUrl=await uploadCoverImage($("friendLiveCoverInput")?.files?.[0],"live-covers");
+            const fullDescription=[topic?"Topic: "+topic:"",description].filter(Boolean).join("\n\n");
+            const {data:sessionRow,error:sessionError}=await supabase.from("live_sessions").insert({title,description:fullDescription,host:name,host_name:name,host_user_id:currentUser.id,owner_id:currentUser.id,emoji:"🎙️",status:"scheduled",approved:true,scheduled_at:scheduledAt.toISOString(),cover_image_url:coverUrl}).select("id,title,description,status,scheduled_at,owner_id,host_user_id,cover_image_url").single();
+            if(sessionError) throw new Error("Could not create the scheduled live: "+sessionError.message+". Ensure live_sessions allows scheduled_at and scheduled-session inserts.");
+            const {error:inviteError}=await supabase.from("live_session_invitees").insert([{session_id:sessionRow.id,user_id:found.user_id}]);
+            if(inviteError) throw new Error("The live was scheduled, but the invitation could not be saved: "+inviteError.message+". Check live_session_invitees INSERT policy.");
+            showNotice("Scheduled live created and friend invited.");
+            friendInviteStatus.textContent="Your scheduled live has been created and the invitation sent.";
+            $("friendScheduleForm").reset();
+            await loadLiveSessions(); await loadUpcomingLives();
+            $("studioToolsModal").hidden=true;
+          }catch(err){console.error(err);friendInviteStatus.textContent=err.message||"Could not create the scheduled live.";showNotice(err.message||"Could not create the scheduled live.","error");}
+          finally{friendInviteBtn.disabled=false;}
+        });
+
         async function loadUpcomingLives() {
           const container=$("upcomingLivesList"); if(!container || !currentUser) return;
           const {data:owned,error:ownedError}=await supabase.from("live_sessions").select("*").in("status",["scheduled"]).or(`owner_id.eq.${currentUser.id},host_user_id.eq.${currentUser.id}`).order("scheduled_at",{ascending:true}).limit(30);
@@ -2795,28 +2693,7 @@ a:focus-visible {
           if(!all.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="No upcoming lives yet. Add a friend by invitation code above to plan one.";container.append(empty);return;}
           all.forEach(session=>{const card=document.createElement("article");card.className="upcoming-live-card";const tag=document.createElement("span");tag.className="upcoming-tag";tag.textContent="UPCOMING LIVE";const title=document.createElement("h4");title.textContent=session.title||"Untitled live";const when=document.createElement("p");when.textContent=session.scheduled_at?new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(session.scheduled_at)):"Time not set";const desc=document.createElement("p");desc.textContent=session.description||"Scheduled Mac&Talk conversation";card.append(tag,title,when,desc);container.append(card);});
         }
-        friendInviteBtn?.addEventListener("click",async()=>{
-          if(!selectedFriends.length){friendInviteStatus.textContent="Add at least one friend using their invitation code.";return;}
-          const title=safeText($("friendLiveTitle").value); const rawDate=friendDateInput?.value; const description=safeText($("friendLiveDescription").value);
-          const scheduledAt=rawDate?new Date(rawDate):null;
-          if(!title){friendInviteStatus.textContent="Enter a title for your live.";return;}
-          if(!scheduledAt || Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime()<=Date.now()){friendInviteStatus.textContent="Choose a future date and time.";return;}
-          friendInviteBtn.disabled=true; friendInviteStatus.textContent="Creating your scheduled live and sending the invitation…";
-          try{
-            const name=currentUser.user_metadata?.full_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Mac&Talk member";
-            const coverUrl=await uploadCoverImage($("friendLiveCoverInput")?.files?.[0],"live-covers");
-            const {data:sessionRow,error:sessionError}=await supabase.from("live_sessions").insert({title,description,host:name,host_name:name,host_user_id:currentUser.id,owner_id:currentUser.id,emoji:"🎙️",status:"scheduled",approved:true,scheduled_at:scheduledAt.toISOString(),cover_image_url:coverUrl}).select("id,title,description,status,scheduled_at,owner_id,host_user_id,cover_image_url").single();
-            if(sessionError) throw new Error("Could not create the scheduled live: "+sessionError.message+". Ensure live_sessions allows scheduled_at and scheduled-session inserts.");
-            const inviteRows=selectedFriends.map(friend=>({session_id:sessionRow.id,user_id:friend.id}));
-            const {error:inviteError}=await supabase.from("live_session_invitees").insert(inviteRows);
-            if(inviteError) throw new Error("The live was scheduled, but one or more invitations could not be saved: "+inviteError.message+". Check live_session_invitees INSERT policy.");
-            friendInviteStatus.textContent="Invitations sent to "+selectedFriends.length+" friend(s)! They should see the live in their Mac&Talk Notifications box.";
-            showNotice("Scheduled live created and friend invited.");
-            $("friendLiveTitle").value=""; $("friendLiveDescription").value=""; if($("friendLiveCoverInput")) $("friendLiveCoverInput").value=""; selectedFriends=[]; renderSelectedFriends(); friendSearchInput.value=""; friendResults.replaceChildren();
-            await loadLiveSessions(); await loadUpcomingLives();
-          }catch(err){console.error(err);friendInviteStatus.textContent=err.message||"Could not send the invitation.";showNotice(err.message||"Could not send invitation.","error");}
-          finally{friendInviteBtn.disabled=selectedFriends.length===0;}
-        });
+
 
         $("scheduledSessionSelect").addEventListener("change", async event => {
            const id = event.target.value;
