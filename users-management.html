@@ -49,6 +49,17 @@
 .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.toolbar .field-control{min-width:130px}.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}.user-cell{display:flex;align-items:center;gap:10px;min-width:190px}.user-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#eaf0fa;color:var(--navy);font-weight:850;overflow:hidden;flex:0 0 auto}.user-avatar img{width:100%;height:100%;object-fit:cover}.muted{color:var(--muted)}.table-check{width:16px;height:16px;accent-color:var(--navy)}.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 20px}.tabs{display:flex;gap:7px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 22px}.tab{border:0;background:transparent;color:var(--muted);padding:13px 12px;font-weight:800;border-bottom:3px solid transparent}.tab.active{color:var(--navy);border-color:var(--yellow)}.tab-panel{display:none;padding:22px}.tab-panel.active{display:block}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.detail-item{padding:13px;border:1px solid var(--line);border-radius:11px;min-width:0}.detail-item small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px}.detail-item strong{font-size:13px;overflow-wrap:anywhere}.modal{width:min(850px,100%)}.modal-head{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.modal-head h3{margin:0}.checkline{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}.danger-text{color:var(--red)}.user-actions-menu{display:flex;gap:6px;flex-wrap:wrap}.audit-note{padding:14px;border-radius:10px;background:#f5f7fb;color:#536174;font-size:12px;line-height:1.6}.profile-photo-preview{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#eef2f8}.mobile-back{display:none}
 @media(max-width:1050px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-grid{grid-template-columns:1fr}.modal{max-height:95vh}.toolbar{width:100%}.toolbar .field-control{flex:1;min-width:0}}
 .users-simple-table{min-width:620px}.users-simple-table th,.users-simple-table td{padding:16px 22px}.users-simple-table .user-cell{min-width:0}.users-simple-table .user-cell .session-sub{display:none}.modal.user-detail-modal{width:min(900px,100%);height:min(760px,92vh);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}.modal.user-detail-modal .tabs{flex:0 0 auto}.modal.user-detail-modal .tab-panel{flex:1 1 auto;overflow:auto;min-height:0}.modal.user-detail-modal .modal-foot{flex:0 0 auto}.changes-diff{padding:12px 0;border-bottom:1px solid var(--line)}.changes-diff:last-child{border-bottom:0}.changes-diff strong{display:block;font-size:12px;margin-bottom:7px}.changes-values{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}.changes-old{color:var(--muted);text-decoration:line-through}.changes-new{font-weight:800;color:var(--navy)}.detail-section-title{font-size:14px;margin:0 0 13px}.detail-section{padding:18px;border:1px solid var(--line);border-radius:13px;margin-bottom:15px}.detail-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.field-hint{font-size:11px;color:var(--muted);line-height:1.5}.grade-row{display:grid;grid-template-columns:80px repeat(4,minmax(90px,1fr)) 90px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.grade-row input,.academic-input{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--navy);background:white}.protected-note{padding:12px;border-radius:10px;background:#fff4cf;color:#755400;font-size:12px;line-height:1.5}.editable-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.editable-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid var(--line);border-radius:11px;min-width:0}.editable-copy{min-width:0;display:grid;gap:5px}.editable-copy small{font-size:11px;color:var(--muted)}.editable-copy strong{font-size:13px;overflow-wrap:anywhere}.edit-info-btn{border:0;background:#edf3ff;color:#2677e8;border-radius:9px;width:34px;height:34px;flex:0 0 34px;font-size:17px;font-weight:800}.inline-editor{display:inline-flex;gap:7px;align-items:center;flex-wrap:wrap;max-width:100%;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}.editable-copy [data-editor-wrap]{width:100%}.edit-info-btn{cursor:pointer}.edit-info-btn:focus-visible{outline:2px solid #2677e8;outline-offset:2px}.inline-editor input,.inline-editor select{min-width:130px;max-width:100%;border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff;color:var(--navy)}.inline-editor .btn{padding:8px 10px}.@media(max-width:650px){.editable-list{grid-template-columns:1fr}}@media(max-width:760px){.grade-row{grid-template-columns:1fr 1fr}.grade-row>*{min-width:0}.modal.user-detail-modal{max-height:96vh}.users-simple-table{min-width:500px}}
+
+.export-options{display:grid;gap:11px}
+.export-option{width:100%;display:grid;grid-template-columns:42px 1fr 18px;align-items:center;gap:13px;text-align:left;padding:15px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--navy);transition:border-color .18s,background .18s,transform .18s}
+.export-option:hover{border-color:var(--blue);background:#f7faff;transform:translateY(-1px)}
+.export-option-icon{width:42px;height:42px;border-radius:12px;background:#fff2cf;color:var(--navy);display:grid;place-items:center;font-size:20px;font-weight:900}
+.export-option:nth-child(2) .export-option-icon{background:#eaf0ff;color:#2677e8}
+.export-option:nth-child(3) .export-option-icon{background:#e8f6ef;color:#14734e}
+.export-option strong{display:block;font-size:13px;margin-bottom:5px}
+.export-option small{display:block;font-size:11px;line-height:1.5;color:var(--muted);font-weight:500}
+.export-chevron{font-size:24px;color:#8b98aa}
+
 </style></head><body>
 <div class="loading" id="gate"><div class="loading-card"><div class="spinner" id="spinner"></div><h2 id="gateTitle">Opening Users Management</h2><p id="gateText">Checking your Mac&Talk administrator account…</p><p id="gateActions" class="hidden"><a href="login.html">Return to login</a></p></div></div>
 <div class="layout hidden" id="adminApp"><aside class="sidebar"><div class="brand"><div class="brand-mark">M</div><div class="brand-name">Mac<span>&</span>Talk</div></div><div class="eyebrow">ADMIN WORKSPACE</div><nav class="nav">
@@ -61,6 +72,25 @@
 <div class="panel"><div class="panel-head"><div><h3>All user accounts</h3><p>Search and filter accounts, then select View to manage a user.</p></div><div class="toolbar"><input class="field-control" id="usersSearch" placeholder="Search name, email, username, ID…" aria-label="Search users"><select class="field-control" id="usersRoleFilter"><option value="all">All roles</option><option value="student">Students</option><option value="teacher">Teachers</option><option value="admin">Admins</option></select><select class="field-control" id="usersApprovalFilter"><option value="all">All approvals</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select><select class="field-control" id="usersStatusFilter"><option value="all">All access</option><option value="active">Active</option><option value="blocked">Blocked</option></select><select class="field-control" id="usersDateFilter"><option value="all">Any registration date</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="month">This month</option></select><select class="field-control" id="usersIdFilter"><option value="all">All Mac&Talk IDs</option><option value="assigned">ID assigned</option><option value="missing">No ID assigned</option></select><select class="field-control" id="usersSortFilter"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option><option value="name-desc">Name Z–A</option></select></div></div>
 <div class="table-wrap"><table class="users-simple-table"><thead><tr><th>User name</th><th>Mac&Talk ID</th><th>Status</th><th>Action</th></tr></thead><tbody id="managedUsersRows"><tr><td colspan="4" class="empty">Loading users…</td></tr></tbody></table></div><div class="pager"><p id="managedUsersCount" class="muted">Loading…</p><div class="toolbar"><label class="muted" for="pageSize">Rows</label><select class="field-control" id="pageSize"><option>10</option><option>25</option><option>50</option><option>100</option></select><button class="btn btn-light btn-small" id="prevPage">← Previous</button><span id="pageLabel" class="muted">Page 1</span><button class="btn btn-light btn-small" id="nextPage">Next →</button></div></div></div>
 </div></main></div>
+
+<div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+  <div class="modal" style="width:min(520px,100%);max-height:88vh">
+    <div class="modal-head">
+      <div><h3 id="exportTitle">Export users</h3><p class="multi-help">Choose a format. The export includes all loaded users, not only the current filtered page.</p></div>
+      <button class="btn btn-light btn-small" type="button" data-close="exportModal" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="export-options">
+        <button class="export-option" type="button" data-export-format="csv"><span class="export-option-icon">▤</span><span><strong>Export CSV file</strong><small>Organized spreadsheet with clear columns and UTF-8 support.</small></span><span class="export-chevron">›</span></button>
+        <button class="export-option" type="button" data-export-format="pdf"><span class="export-option-icon">▧</span><span><strong>Export PDF</strong><small>Branded report with summaries and spaced user profiles across pages.</small></span><span class="export-chevron">›</span></button>
+        <button class="export-option" type="button" data-export-format="word"><span class="export-option-icon">▤</span><span><strong>Export Word</strong><small>Editable .docx report with headings and structured tables.</small></span><span class="export-chevron">›</span></button>
+      </div>
+      <p class="field-hint" id="exportStatus" aria-live="polite" style="margin:14px 0 0"></p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-light" type="button" data-close="exportModal">Cancel</button></div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true"><div class="modal user-detail-modal"><div class="modal-head"><div><h3 id="detailTitle">User details</h3><p class="multi-help" id="detailSubtitle">Complete account and academic management</p></div><button class="btn btn-light btn-small" data-close="detailModal">✕</button></div><div class="tabs"><button class="tab active" data-tab="overview">Profile</button><button class="tab" data-tab="academic">Academic</button><button class="tab" data-tab="results">Results</button><button class="tab" data-tab="management">Account management</button><button class="tab" data-tab="security">Security</button></div><div class="tab-panel active" id="tab-overview"></div><div class="tab-panel" id="tab-academic"></div><div class="tab-panel" id="tab-results"></div><div class="tab-panel" id="tab-management"></div><div class="tab-panel" id="tab-security"></div><div class="modal-foot"><button class="btn btn-light" data-close="detailModal">Close</button><button class="btn btn-primary" id="saveUserChangesBtn">Save</button></div></div></div>
 <div class="modal-backdrop" id="changesConfirmModal" role="dialog" aria-modal="true"><div class="modal" style="width:min(500px,100%);max-height:80vh"><div class="modal-head"><div><h3>Confirm your changes</h3><p class="multi-help">Only the information you changed is shown.</p></div><button class="btn btn-light btn-small" id="closeChangesConfirm">✕</button></div><div class="modal-body" id="changesPreview"></div><div class="modal-foot"><button class="btn btn-light" id="cancelChangesConfirm">Cancel</button><button class="btn btn-primary" id="confirmAndSaveChanges">Confirm and Save</button></div></div></div>
 <div class="app-dialog-backdrop" id="appDialogModal"><div class="app-dialog"><div class="app-dialog-head"><div class="app-dialog-icon" id="appDialogIcon">✓</div><h3 id="appDialogTitle">Mac&Talk notification</h3></div><div class="app-dialog-message" id="appDialogMessage"></div><div class="app-dialog-foot"><button type="button" class="btn btn-primary app-dialog-close" id="appDialogOk">OK</button></div></div></div>
@@ -124,7 +154,182 @@ $('detailModal').addEventListener('click',e=>{const icon=e.target.closest('[data
 document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===t));document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("active",p.id==="tab-"+t.dataset.tab));}));
 $("managedUsersRows").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(b)act(b.dataset.id,b.dataset.action);});
 ["usersSearch","usersRoleFilter","usersApprovalFilter","usersStatusFilter","usersDateFilter","usersIdFilter","usersSortFilter","pageSize"].forEach(id=>$(id).addEventListener(id==="usersSearch"?"input":"change",()=>{currentPage=1;render();}));$("refreshUsersBtn").addEventListener("click",loadUsers);$("prevPage").addEventListener("click",()=>{currentPage--;render();});$("nextPage").addEventListener("click",()=>{currentPage++;render();});
-$("exportBtn").addEventListener("click",()=>{const rows=getFiltered(),cols=["display_name","username","email","role","mac_talk_id","status","is_blocked","created_at"];const csv=[cols.join(","),...rows.map(u=>cols.map(k=>'"'+String(k==="status"?approvalStatus(u):u[k]??"").replace(/"/g,'""')+'"').join(","))].join("\r\n");const a=document.createElement("a"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download="mactalk-users.csv";a.click();URL.revokeObjectURL(url);});
+
+const exportModal=$("exportModal");
+$("exportBtn").textContent="⇩ Export";
+$("exportBtn").addEventListener("click",()=>{ $("exportStatus").textContent=""; exportModal.classList.add("open"); });
+document.querySelectorAll('[data-close="exportModal"]').forEach(b=>b.addEventListener("click",()=>exportModal.classList.remove("open")));
+exportModal.addEventListener("click",e=>{if(e.target===exportModal)exportModal.classList.remove("open");});
+
+function exportText(v){if(v===null||v===undefined||v==="")return "Not available";if(typeof v==="boolean")return v?"Yes":"No";return String(v);}
+function exportDate(v){if(!v)return "Not available";const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleString();}
+function exportUserRows(){
+  // Use the complete managedUsers collection, never the current search/filter/page.
+  return [...managedUsers].sort((a,b)=>String(a.display_name||a.email||"").localeCompare(String(b.display_name||b.email||"")));
+}
+async function collectExportData(){
+  const users=exportUserRows();
+  const ids=users.map(u=>u.id).filter(Boolean);
+  const extras=new Map(users.map(u=>[u.id,{grades:[],classes:[]}]));
+  if(!ids.length)return {users,extras};
+  // Academic queries are optional: a missing table or SELECT policy does not block basic exports.
+  try{
+    const {data,error}=await supabase.from("class_student_grades")
+      .select("student_id,trimester,control_note,oral_note,synthese_note,average,is_published,updated_at")
+      .in("student_id",ids).order("trimester",{ascending:true});
+    if(!error)(data||[]).forEach(g=>extras.get(g.student_id)?.grades.push(g));
+  }catch(e){console.warn("Grade export unavailable:",e);}
+  try{
+    const {data,error}=await supabase.from("class_students")
+      .select("student_id,class_id,group_id,teacher_classes(class_name,teacher_id,school_level,school_track,school_stream)")
+      .in("student_id",ids);
+    if(!error)(data||[]).forEach(c=>extras.get(c.student_id)?.classes.push(c));
+  }catch(e){console.warn("Class export unavailable:",e);}
+  const teacherIds=[...new Set(users.flatMap(u=>(extras.get(u.id)?.classes||[]).map(c=>c.teacher_classes?.teacher_id).filter(Boolean)))];
+  let teacherNames=new Map();
+  if(teacherIds.length){
+    try{
+      const {data,error}=await supabase.from("profiles").select("id,display_name,username").in("id",teacherIds);
+      if(!error)teacherNames=new Map((data||[]).map(t=>[t.id,t.display_name||t.username||"Teacher"]));
+    }catch(e){console.warn("Teacher names unavailable:",e);}
+  }
+  extras.forEach(x=>x.classes.forEach(c=>{if(c.teacher_classes){c.teacher_name=teacherNames.get(c.teacher_classes.teacher_id)||"Not available";}}));
+  return {users,extras};
+}
+function exportProfileFields(u,extra){
+  const classLines=(extra?.classes||[]).map(c=>{
+    const t=c.teacher_classes||{};
+    return [t.class_name||"Class not available",t.school_level||"",t.school_track||"",t.school_stream||"",c.group_id||"",c.teacher_name||"Teacher not available"].filter(Boolean).join(" / ");
+  });
+  return [
+    ["Full name",u.display_name],["Username",u.username],["Email",u.email],
+    ["Mac&Talk ID",u.mac_talk_id],["Role",u.role],["Approval status",approvalStatus(u)],
+    ["Account access",u.is_blocked?"Blocked":"Active"],["Bio",u.bio],
+    ["Profile photo URL",u.photo_url],["Registered",exportDate(u.created_at)],
+    ["Last profile update",exportDate(u.updated_at)],["School level",u.school_level],
+    ["Track",u.school_track],["Stream / Section",u.school_stream],["Class / Group",u.school_class],
+    ["Academic completion date",exportDate(u.academic_completed_at)],
+    ["Teacher / assigned class",classLines.length?classLines.join("; "):"Not available"]
+  ].map(([k,v])=>[k,exportText(v)]);
+}
+function downloadBlob(blob,filename){
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
+function exportCSV(data){
+  const header=["User number","Full name","Username","Email","Mac&Talk ID","Role","Approval status","Account access","Bio","Profile photo URL","Registered","Last profile update","School level","Track","Stream / Section","Class / Group","Academic completion date","Teacher / assigned class","Trimester","Control note","Oral note","Synthesis note","Average","Result publication","Result last updated"];
+  const lines=[header.map(csvCell).join(",")];
+  data.users.forEach((u,i)=>{
+    const base=Object.fromEntries(exportProfileFields(u,data.extras.get(u.id)));
+    const grades=data.extras.get(u.id)?.grades||[];
+    if(!grades.length)lines.push([i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],base.Role,base["Approval status"],base["Account access"],base.Bio,base["Profile photo URL"],base.Registered,base["Last profile update"],base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],base["Academic completion date"],base["Teacher / assigned class"],"Not available","Not available","Not available","Not available","Not available","Not available","Not available"].map(csvCell).join(","));
+    else grades.forEach(g=>lines.push([i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],base.Role,base["Approval status"],base["Account access"],base.Bio,base["Profile photo URL"],base.Registered,base["Last profile update"],base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],base["Academic completion date"],base["Teacher / assigned class"],g.trimester,g.control_note,g.oral_note,g.synthese_note,g.average,g.is_published?"Published":"Not published",exportDate(g.updated_at)].map(csvCell).join(",")));
+  });
+  // BOM makes French/Arabic names open correctly in common spreadsheet apps.
+  downloadBlob(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8;"}),"mactalk-users-export.csv");
+}
+function loadScript(src,globalCheck){
+  return new Promise((resolve,reject)=>{
+    if(globalCheck())return resolve();
+    const existing=[...document.scripts].find(s=>s.src===src);
+    if(existing){existing.addEventListener("load",()=>resolve(),{once:true});existing.addEventListener("error",()=>reject(new Error("Could not load export library.")),{once:true});return;}
+    const s=document.createElement("script");s.src=src;s.onload=()=>globalCheck()?resolve():reject(new Error("Export library loaded but its API was unavailable."));s.onerror=()=>reject(new Error("Could not load an export library. Check your internet connection and try again."));document.head.appendChild(s);
+  });
+}
+async function ensurePDF(){
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",()=>!!window.jspdf?.jsPDF);
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",()=>typeof window.jspdf?.jsPDF?.API?.autoTable==="function");
+  return window.jspdf.jsPDF;
+}
+async function exportPDF(data){
+  const JsPDF=await ensurePDF(),doc=new JsPDF({unit:"mm",format:"a4"});
+  const navy=[16,36,62],yellow=[255,198,41],blue=[38,119,232],muted=[103,117,137];
+  const pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight();
+  const footer=()=>{const n=doc.internal.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setDrawColor(229,234,241);doc.line(16,pageH-15,pageW-16,pageH-15);doc.setFontSize(8);doc.setTextColor(...muted);doc.text("Mac&Talk · Users Management",16,pageH-9);doc.text(`Page ${p} of ${n}`,pageW-16,pageH-9,{align:"right"});}};
+  doc.setFillColor(...navy);doc.rect(0,0,pageW,64,"F");doc.setFillColor(...yellow);doc.roundedRect(16,16,12,12,2,2,"F");
+  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(24);doc.text("Mac&Talk",34,25);
+  doc.setFontSize(15);doc.text("Users Management Report",16,43);
+  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(`Generated ${new Date().toLocaleString()}`,16,53);
+  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text("REPORT OVERVIEW",16,79);
+  const counts={total:data.users.length,approved:data.users.filter(u=>approvalStatus(u)==="approved").length,pending:data.users.filter(u=>approvalStatus(u)==="pending").length,blocked:data.users.filter(u=>u.is_blocked===true).length};
+  const boxes=[["Total users",counts.total],["Approved",counts.approved],["Pending",counts.pending],["Blocked",counts.blocked]];
+  boxes.forEach((b,i)=>{const x=16+i*45.5;doc.setFillColor(246,248,252);doc.roundedRect(x,86,41,22,3,3,"F");doc.setFontSize(8);doc.setTextColor(...muted);doc.text(b[0],x+3,94);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.setTextColor(...navy);doc.text(String(b[1]),x+3,103);});
+  doc.setFontSize(9);doc.setFont("helvetica","normal");doc.setTextColor(...muted);doc.text("This report contains the available profile, account, academic and recorded result information.",16,120,{maxWidth:175});
+  data.users.forEach((u,i)=>{
+    doc.addPage();let y=20;
+    doc.setFillColor(...navy);doc.roundedRect(16,y,pageW-32,18,3,3,"F");
+    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text(`${i+1}. ${String(u.display_name||"Unnamed user").slice(0,70)}`,21,y+11);
+    y+=28;
+    const extra=data.extras.get(u.id)||{};
+    const profile=exportProfileFields(u,extra);
+    const section=(title,rows)=>{
+      doc.setFillColor(...yellow);doc.roundedRect(16,y,pageW-32,8,1.5,1.5,"F");
+      doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text(title,19,y+5.5);y+=12;
+      doc.autoTable({startY:y,head:[["Information","Details"]],body:rows,theme:"grid",margin:{left:16,right:16,bottom:22},styles:{font:"helvetica",fontSize:8,cellPadding:2.7,overflow:"linebreak",textColor:navy,lineColor:[229,234,241]},headStyles:{fillColor:blue,textColor:255,fontStyle:"bold"},columnStyles:{0:{cellWidth:53,fontStyle:"bold"},1:{cellWidth:pageW-32-53}},didDrawPage:()=>{}});
+      y=doc.lastAutoTable.finalY+10;
+    };
+    section("PROFILE & ACCOUNT",profile.slice(0,11));
+    if(y>pageH-48){doc.addPage();y=20;}
+    section("ACADEMIC INFORMATION",profile.slice(11));
+    const grades=extra.grades||[];
+    if(grades.length){
+      if(y>pageH-65){doc.addPage();y=20;}
+      doc.setFillColor(...yellow);doc.roundedRect(16,y,pageW-32,8,1.5,1.5,"F");doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("RESULTS",19,y+5.5);y+=12;
+      doc.autoTable({startY:y,head:[["Trimester","Control","Oral","Synthesis","Average","Publication"]],body:grades.map(g=>[exportText(g.trimester),exportText(g.control_note),exportText(g.oral_note),exportText(g.synthese_note),exportText(g.average),g.is_published?"Published":"Not published"]),theme:"grid",margin:{left:16,right:16,bottom:22},styles:{fontSize:7,cellPadding:2.5,overflow:"linebreak"},headStyles:{fillColor:blue,textColor:255}});
+    }else{
+      doc.setFont("helvetica","italic");doc.setFontSize(8);doc.setTextColor(...muted);doc.text("No result records are available for this user.",16,Math.min(y+2,pageH-22));
+    }
+  });
+  footer();doc.save("mactalk-users-report.pdf");
+}
+async function exportWord(data){
+  await loadScript("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js",()=>!!window.docx?.Document);
+  const D=window.docx,{Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,HeadingLevel,AlignmentType,ShadingType,PageBreak}=D;
+  const navy="10243E",yellow="FFC629",blue="2677E8",gray="718096";
+  const children=[];
+  const p=(text,opts={})=>new Paragraph({children:[new TextRun({text:String(text??""),...opts})],spacing:{after:140}});
+  const cell=(text,header=false)=>new TableCell({width:{size:header?32:68,type:WidthType.PERCENTAGE},shading:header?{fill:blue,type:ShadingType.CLEAR}:undefined,children:[new Paragraph({children:[new TextRun({text:String(text??"Not available"),bold:header,color:header?"FFFFFF":navy,size:20})]})]});
+  const table=(rows)=>new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:rows.map((r,i)=>new TableRow({children:[cell(r[0],i===0),cell(r[1],i===0)]}))});
+  children.push(new Paragraph({children:[new TextRun({text:"Mac&Talk",bold:true,size:42,color:navy})],spacing:{after:180}}));
+  children.push(new Paragraph({children:[new TextRun({text:"USERS MANAGEMENT REPORT",bold:true,size:28,color:blue})],spacing:{after:160}}));
+  children.push(p(`Generated ${new Date().toLocaleString()}`));
+  children.push(p(`Total users: ${data.users.length}   |   Approved: ${data.users.filter(u=>approvalStatus(u)==="approved").length}   |   Pending: ${data.users.filter(u=>approvalStatus(u)==="pending").length}   |   Blocked: ${data.users.filter(u=>u.is_blocked===true).length}`));
+  children.push(p("Available profile, account, academic and recorded result information. Missing information is marked as Not available."));
+  for(let i=0;i<data.users.length;i++){
+    const u=data.users[i],extra=data.extras.get(u.id)||{};
+    children.push(new Paragraph({text:"",pageBreakBefore:true}));
+    children.push(new Paragraph({text:`${i+1}. ${u.display_name||"Unnamed user"}`,heading:HeadingLevel.HEADING_1, thematicBreak:true}));
+    children.push(new Paragraph({text:"PROFILE & ACCOUNT",heading:HeadingLevel.HEADING_2}));
+    children.push(table([["Information","Details"],...exportProfileFields(u,extra).slice(0,11)]));
+    children.push(new Paragraph({text:"ACADEMIC INFORMATION",heading:HeadingLevel.HEADING_2,spacing:{before:220,after:100}}));
+    children.push(table([["Information","Details"],...exportProfileFields(u,extra).slice(11)]));
+    children.push(new Paragraph({text:"RESULTS",heading:HeadingLevel.HEADING_2,spacing:{before:220,after:100}}));
+    const grades=extra.grades||[];
+    if(grades.length){
+      children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[
+        new TableRow({children:["Trimester","Control","Oral","Synthesis","Average","Publication"].map(t=>new TableCell({shading:{fill:blue,type:ShadingType.CLEAR},children:[new Paragraph({children:[new TextRun({text:t,bold:true,color:"FFFFFF",size:18})]})]}))}),
+        ...grades.map(g=>new TableRow({children:[g.trimester,g.control_note,g.oral_note,g.synthese_note,g.average,g.is_published?"Published":"Not published"].map(v=>new TableCell({children:[new Paragraph({children:[new TextRun({text:exportText(v),size:18,color:navy})]})]}))}))
+      ]}));
+    }else children.push(p("No result records are available for this user."));
+  }
+  const doc=new Document({styles:{default:{document:{run:{font:"Aptos",size:21,color:navy},paragraph:{spacing:{after:100}}},heading1:{run:{font:"Aptos Display",bold:true,color:navy,size:32}},heading2:{run:{font:"Aptos",bold:true,color:blue,size:25}}}},sections:[{properties:{page:{margin:{top:850,right:850,bottom:850,left:850}}},children}]});
+  const blob=await Packer.toBlob(doc);downloadBlob(blob,"mactalk-users-report.docx");
+}
+document.querySelectorAll("[data-export-format]").forEach(btn=>btn.addEventListener("click",async()=>{
+  const format=btn.dataset.exportFormat,buttons=[...document.querySelectorAll("[data-export-format]")];
+  buttons.forEach(b=>b.disabled=true);$("exportStatus").textContent="Preparing your export…";
+  try{
+    const data=await collectExportData();
+    if(format==="csv")exportCSV(data);
+    else if(format==="pdf")await exportPDF(data);
+    else await exportWord(data);
+    exportModal.classList.remove("open");notice(`${format.toUpperCase()} export is ready. ${data.users.length} users included.`);
+  }catch(e){console.error(e);$("exportStatus").textContent="Export could not be created: "+(e.message||"Unknown error");}
+  finally{buttons.forEach(b=>b.disabled=false);}
+}));
+
 $("signOutBtn").addEventListener("click",async()=>{try{const {error}=await supabase.auth.signOut();if(error)throw error;location.replace("login.html");}catch(e){notice("Could not sign out: "+e.message,"error");}});
 async function initialize(){showGate("Opening Users Management","Checking your Mac&Talk administrator account…",false,true);try{const {data,error}=await supabase.auth.getSession();if(error)throw error;const user=data.session?.user;if(!user){showGate("Sign in required","Please sign in, then open Users Management.",true,false);return;}const {data:profile,error:pe}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();if(pe)throw pe;const role=String(profile?.role||"student").toLowerCase();if(role!=="admin"){showGate("Access denied",`Your account role is "${role}", not "admin".`,false,false);return;}currentAdminId=user.id;currentAdminEmail=user.email||"";const name=user.user_metadata?.full_name||user.user_metadata?.display_name||user.email||"Admin";$("adminEmail").textContent=user.email||"Administrator";$("adminAvatar").textContent=name.trim().charAt(0).toUpperCase()||"A";$("todayLabel").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});$("gate").classList.add("hidden");$("adminApp").classList.remove("hidden");await loadUsers();supabase.channel("users-management-profiles-live").on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>loadUsers()).subscribe();}catch(e){console.error(e);showGate("Could not open Users Management",e.message||"Check Supabase setup and RLS policies.",false,false);}}
 supabase.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT")showGate("Sign in required","Please sign in, then open Users Management.",true,false);});initialize();
