@@ -171,30 +171,59 @@ async function collectExportData(){
   const users=exportUserRows();
   const ids=users.map(u=>u.id).filter(Boolean);
   const extras=new Map(users.map(u=>[u.id,{grades:[],classes:[]}]));
-  if(!ids.length)return {users,extras};
-  // Academic queries are optional: a missing table or SELECT policy does not block basic exports.
-  try{
+  if(!ids.length)return {users,extras,gradeError:null};
+
+  // Fetch the exact grade columns used by the Results tab. Chunking avoids
+  // oversized PostgREST requests when the workspace contains many students.
+  let gradeError=null;
+  for(let offset=0;offset<ids.length;offset+=100){
+    const batch=ids.slice(offset,offset+100);
     const {data,error}=await supabase.from("class_student_grades")
-      .select("student_id,trimester,control_note,oral_note,synthese_note,average,is_published,updated_at")
-      .in("student_id",ids).order("trimester",{ascending:true});
-    if(!error)(data||[]).forEach(g=>extras.get(g.student_id)?.grades.push(g));
-  }catch(e){console.warn("Grade export unavailable:",e);}
-  try{
-    const {data,error}=await supabase.from("class_students")
-      .select("student_id,class_id,group_id,teacher_classes(class_name,teacher_id,school_level,school_track,school_stream)")
-      .in("student_id",ids);
-    if(!error)(data||[]).forEach(c=>extras.get(c.student_id)?.classes.push(c));
-  }catch(e){console.warn("Class export unavailable:",e);}
-  const teacherIds=[...new Set(users.flatMap(u=>(extras.get(u.id)?.classes||[]).map(c=>c.teacher_classes?.teacher_id).filter(Boolean)))];
-  let teacherNames=new Map();
-  if(teacherIds.length){
-    try{
-      const {data,error}=await supabase.from("profiles").select("id,display_name,username").in("id",teacherIds);
-      if(!error)teacherNames=new Map((data||[]).map(t=>[t.id,t.display_name||t.username||"Teacher"]));
-    }catch(e){console.warn("Teacher names unavailable:",e);}
+      .select("id,class_id,student_id,trimester,control_note,oral_note,synthese_note,average,updated_at,is_published,published_at")
+      .in("student_id",batch)
+      .order("student_id",{ascending:true})
+      .order("trimester",{ascending:true});
+    if(error){gradeError=error;break;}
+    (data||[]).forEach(g=>extras.get(g.student_id)?.grades.push(g));
   }
-  extras.forEach(x=>x.classes.forEach(c=>{if(c.teacher_classes){c.teacher_name=teacherNames.get(c.teacher_classes.teacher_id)||"Not available";}}));
-  return {users,extras};
+  if(gradeError)throw new Error("Could not read student grades from class_student_grades: "+gradeError.message);
+
+  for(let offset=0;offset<ids.length;offset+=100){
+    const batch=ids.slice(offset,offset+100);
+    const {data,error}=await supabase.from("class_students")
+      .select("student_id,class_id,group_id")
+      .in("student_id",batch);
+    if(error)throw new Error("Could not read student class assignments: "+error.message);
+    (data||[]).forEach(c=>extras.get(c.student_id)?.classes.push(c));
+  }
+  const classIds=[...new Set([...extras.values()].flatMap(x=>x.classes.map(c=>c.class_id).filter(Boolean)))];
+  const classMap=new Map();
+  for(let offset=0;offset<classIds.length;offset+=100){
+    const batch=classIds.slice(offset,offset+100);
+    const {data,error}=await supabase.from("teacher_classes")
+      .select("id,class_name,teacher_id,school_level,school_track,school_stream")
+      .in("id",batch);
+    if(error)throw new Error("Could not read class details: "+error.message);
+    (data||[]).forEach(c=>classMap.set(c.id,c));
+  }
+  const teacherIds=[...new Set([...classMap.values()].map(c=>c.teacher_id).filter(Boolean))];
+  const teacherNames=new Map();
+  for(let offset=0;offset<teacherIds.length;offset+=100){
+    const batch=teacherIds.slice(offset,offset+100);
+    const {data,error}=await supabase.from("profiles").select("id,display_name,username").in("id",batch);
+    if(error)throw new Error("Could not read teacher names: "+error.message);
+    (data||[]).forEach(t=>teacherNames.set(t.id,t.display_name||t.username||"Teacher"));
+  }
+  extras.forEach(x=>{
+    x.classes.forEach(c=>{
+      c.teacher_classes=classMap.get(c.class_id)||null;
+      if(c.teacher_classes)c.teacher_name=teacherNames.get(c.teacher_classes.teacher_id)||"Not available";
+    });
+    x.grades.forEach(g=>{
+      g.class_name=classMap.get(g.class_id)?.class_name||"Not available";
+    });
+  });
+  return {users,extras,gradeError:null};
 }
 function exportProfileFields(u,extra){
   const classLines=(extra?.classes||[]).map(c=>{
@@ -219,13 +248,13 @@ function downloadBlob(blob,filename){
 }
 function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
 function exportCSV(data){
-  const header=["User number","Full name","Username","Email","Mac&Talk ID","Role","Approval status","Account access","Bio","Profile photo URL","Registered","Last profile update","School level","Track","Stream / Section","Class / Group","Academic completion date","Teacher / assigned class","Trimester","Control note","Oral note","Synthesis note","Average","Result publication","Result last updated"];
+  const header=["User number","Full name","Username","Email","Mac&Talk ID","Role","Approval status","Account access","Bio","Profile photo URL","Registered","Last profile update","School level","Track","Stream / Section","Class / Group","Academic completion date","Teacher / assigned class","Class","Trimester","Control note","Oral note","Synthesis note","Average","Result publication","Published at","Result last updated"];
   const lines=[header.map(csvCell).join(",")];
   data.users.forEach((u,i)=>{
     const base=Object.fromEntries(exportProfileFields(u,data.extras.get(u.id)));
     const grades=data.extras.get(u.id)?.grades||[];
-    if(!grades.length)lines.push([i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],base.Role,base["Approval status"],base["Account access"],base.Bio,base["Profile photo URL"],base.Registered,base["Last profile update"],base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],base["Academic completion date"],base["Teacher / assigned class"],"Not available","Not available","Not available","Not available","Not available","Not available","Not available"].map(csvCell).join(","));
-    else grades.forEach(g=>lines.push([i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],base.Role,base["Approval status"],base["Account access"],base.Bio,base["Profile photo URL"],base.Registered,base["Last profile update"],base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],base["Academic completion date"],base["Teacher / assigned class"],g.trimester,g.control_note,g.oral_note,g.synthese_note,g.average,g.is_published?"Published":"Not published",exportDate(g.updated_at)].map(csvCell).join(",")));
+    if(!grades.length)lines.push([i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],base.Role,base["Approval status"],base["Account access"],base.Bio,base["Profile photo URL"],base.Registered,base["Last profile update"],base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],base["Academic completion date"],base["Teacher / assigned class"],"Not available","Not available","Not available","Not available","Not available","Not available","Not available","Not available"].map(csvCell).join(","));
+    else grades.forEach(g=>lines.push([i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],base.Role,base["Approval status"],base["Account access"],base.Bio,base["Profile photo URL"],base.Registered,base["Last profile update"],base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],base["Academic completion date"],base["Teacher / assigned class"],g.class_name,g.trimester,g.control_note,g.oral_note,g.synthese_note,g.average,g.is_published?"Published":"Not published",exportDate(g.published_at),exportDate(g.updated_at)].map(csvCell).join(",")));
   });
   // BOM makes French/Arabic names open correctly in common spreadsheet apps.
   downloadBlob(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8;"}),"mactalk-users-export.csv");
@@ -277,7 +306,7 @@ async function exportPDF(data){
     if(grades.length){
       if(y>pageH-65){doc.addPage();y=20;}
       doc.setFillColor(...yellow);doc.roundedRect(16,y,pageW-32,8,1.5,1.5,"F");doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("RESULTS",19,y+5.5);y+=12;
-      doc.autoTable({startY:y,head:[["Trimester","Control","Oral","Synthesis","Average","Publication"]],body:grades.map(g=>[exportText(g.trimester),exportText(g.control_note),exportText(g.oral_note),exportText(g.synthese_note),exportText(g.average),g.is_published?"Published":"Not published"]),theme:"grid",margin:{left:16,right:16,bottom:22},styles:{fontSize:7,cellPadding:2.5,overflow:"linebreak"},headStyles:{fillColor:blue,textColor:255}});
+      doc.autoTable({startY:y,head:[["Class","Trimester","Control","Oral","Synthesis","Average","Publication","Published at"]],body:grades.map(g=>[exportText(g.class_name),exportText(g.trimester),exportText(g.control_note),exportText(g.oral_note),exportText(g.synthese_note),exportText(g.average),g.is_published?"Published":"Not published",g.published_at?exportDate(g.published_at):"Not published"]),theme:"grid",margin:{left:16,right:16,bottom:22},styles:{fontSize:6.5,cellPadding:2.1,overflow:"linebreak"},headStyles:{fillColor:blue,textColor:255}});
     }else{
       doc.setFont("helvetica","italic");doc.setFontSize(8);doc.setTextColor(...muted);doc.text("No result records are available for this user.",16,Math.min(y+2,pageH-22));
     }
@@ -309,8 +338,8 @@ async function exportWord(data){
     const grades=extra.grades||[];
     if(grades.length){
       children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[
-        new TableRow({children:["Trimester","Control","Oral","Synthesis","Average","Publication"].map(t=>new TableCell({shading:{fill:blue,type:ShadingType.CLEAR},children:[new Paragraph({children:[new TextRun({text:t,bold:true,color:"FFFFFF",size:18})]})]}))}),
-        ...grades.map(g=>new TableRow({children:[g.trimester,g.control_note,g.oral_note,g.synthese_note,g.average,g.is_published?"Published":"Not published"].map(v=>new TableCell({children:[new Paragraph({children:[new TextRun({text:exportText(v),size:18,color:navy})]})]}))}))
+        new TableRow({children:["Class","Trimester","Control","Oral","Synthesis","Average","Publication","Published at"].map(t=>new TableCell({shading:{fill:blue,type:ShadingType.CLEAR},children:[new Paragraph({children:[new TextRun({text:t,bold:true,color:"FFFFFF",size:18})]})]}))}),
+        ...grades.map(g=>new TableRow({children:[g.class_name,g.trimester,g.control_note,g.oral_note,g.synthese_note,g.average,g.is_published?"Published":"Not published",g.published_at?exportDate(g.published_at):"Not published"].map(v=>new TableCell({children:[new Paragraph({children:[new TextRun({text:exportText(v),size:18,color:navy})]})]}))}))
       ]}));
     }else children.push(p("No result records are available for this user."));
   }
@@ -325,7 +354,7 @@ document.querySelectorAll("[data-export-format]").forEach(btn=>btn.addEventListe
     if(format==="csv")exportCSV(data);
     else if(format==="pdf")await exportPDF(data);
     else await exportWord(data);
-    exportModal.classList.remove("open");notice(`${format.toUpperCase()} export is ready. ${data.users.length} users included.`);
+    exportModal.classList.remove("open");const gradeCount=[...data.extras.values()].reduce((n,x)=>n+(x.grades?.length||0),0);notice(`${format.toUpperCase()} export is ready. ${data.users.length} users and ${gradeCount} grade records included.`);
   }catch(e){console.error(e);$("exportStatus").textContent="Export could not be created: "+(e.message||"Unknown error");}
   finally{buttons.forEach(b=>b.disabled=false);}
 }));
