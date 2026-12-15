@@ -301,11 +301,34 @@ function exportCSV(data){
   downloadBlob(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8;"}),"mactalk-users-organized.csv");
 }
 function loadScript(src,globalCheck){
+  if(globalCheck())return Promise.resolve();
+  const fallbackMap={
+    "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js":[
+      "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js",
+      "https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"
+    ],
+    "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js":[
+      "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js",
+      "https://unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"
+    ],
+    "https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.4/qrcode.min.js":[
+      "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js",
+      "https://unpkg.com/qrcode@1.5.4/build/qrcode.min.js"
+    ]
+  };
+  const urls=[src,...(fallbackMap[src]||[])];
   return new Promise((resolve,reject)=>{
-    if(globalCheck())return resolve();
-    const existing=[...document.scripts].find(s=>s.src===src);
-    if(existing){existing.addEventListener("load",()=>resolve(),{once:true});existing.addEventListener("error",()=>reject(new Error("Could not load export library.")),{once:true});return;}
-    const s=document.createElement("script");s.src=src;s.onload=()=>globalCheck()?resolve():reject(new Error("Export library loaded but its API was unavailable."));s.onerror=()=>reject(new Error("Could not load an export library. Check your internet connection and try again."));document.head.appendChild(s);
+    const tryUrl=(index)=>{
+      if(globalCheck())return resolve();
+      if(index>=urls.length)return reject(new Error("Could not load the export library from the available CDNs. Check your internet connection, ad blocker, or firewall, then try again."));
+      const url=urls[index];
+      const script=document.createElement("script");
+      script.src=url;script.async=true;
+      script.onload=()=>globalCheck()?resolve():tryUrl(index+1);
+      script.onerror=()=>{script.remove();tryUrl(index+1);};
+      document.head.appendChild(script);
+    };
+    tryUrl(0);
   });
 }
 async function ensurePDF(){
