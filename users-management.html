@@ -311,9 +311,9 @@ function loadScript(src,globalCheck){
       "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js",
       "https://unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"
     ],
-    "https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.4/qrcode.min.js":[
-      "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js",
-      "https://unpkg.com/qrcode@1.5.4/build/qrcode.min.js"
+    "https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js":[
+      "https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js",
+      "https://unpkg.com/qrcode@1.5.1/build/qrcode.min.js"
     ]
   };
   const urls=[src,...(fallbackMap[src]||[])];
@@ -349,7 +349,7 @@ async function createVerificationRecords(data){
   return {reportId,tokenMap};
 }
 async function ensureQRCode(){
-  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.4/qrcode.min.js",()=>!!window.QRCode?.toDataURL);
+  await loadScript("https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js",()=>!!window.QRCode?.toDataURL);
 }
 async function makeVerificationQR(token){
   await ensureQRCode();
