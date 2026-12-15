@@ -81,8 +81,8 @@
     </div>
     <div class="modal-body">
       <div class="export-options">
-        <button class="export-option" type="button" data-export-format="csv"><span class="export-option-icon">▤</span><span><strong>Export CSV file</strong><small>Organized spreadsheet with clear columns and UTF-8 support.</small></span><span class="export-chevron">›</span></button>
-        <button class="export-option" type="button" data-export-format="pdf"><span class="export-option-icon">▧</span><span><strong>Export PDF</strong><small>Branded report with summaries and spaced user profiles across pages.</small></span><span class="export-chevron">›</span></button>
+        <button class="export-option" type="button" data-export-format="csv"><span class="export-option-icon">▤</span><span><strong>Export CSV file</strong><small>Modern, grouped columns with clean dates and spreadsheet-friendly values.</small></span><span class="export-chevron">›</span></button>
+        <button class="export-option" type="button" data-export-format="pdf"><span class="export-option-icon">▧</span><span><strong>Export PDF</strong><small>One clean A4 page per user, with profile, academic details and results.</small></span><span class="export-chevron">›</span></button>
         <button class="export-option" type="button" data-export-format="word"><span class="export-option-icon">▤</span><span><strong>Export Word</strong><small>Editable .docx report with headings and structured tables.</small></span><span class="export-chevron">›</span></button>
       </div>
       <p class="field-hint" id="exportStatus" aria-live="polite" style="margin:14px 0 0"></p>
@@ -250,18 +250,35 @@ function downloadBlob(blob,filename){
   a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
-function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
+function csvCell(v){
+  // Empty cells stay genuinely empty in spreadsheets; all text is RFC-4180 quoted.
+  if(v===null||v===undefined||v==="")return '""';
+  return '"'+String(v).replace(/"/g,'""').replace(/\r?\n/g,' ').trim()+'"';
+}
+function csvDate(v){
+  if(!v)return "";
+  const d=new Date(v);
+  return Number.isNaN(d.getTime())?String(v):d.toISOString();
+}
 function exportCSV(data){
-  const header=["User number","Full name","Username","Email","Mac&Talk ID","Role","Approval status","Account access","Bio","Profile photo URL","Registered","Last profile update","School level","Track","Stream / Section","Class / Group","Academic completion date","Teacher / assigned class","Class","Trimester","Control note","Oral note","Synthesis note","Average","Result publication","Published at","Result last updated"];
+  // Flat, filter-friendly structure: one row per user/result, with grouped column names.
+  // Prefixes keep related fields together when the CSV is opened in Excel or Sheets.
+  const header=[
+    "User #","User | Full name","User | Username","User | Email","User | Mac&Talk ID","User | Bio","User | Profile photo URL",
+    "Account | Role","Account | Approval status","Account | Access","Account | Registered (ISO)","Account | Last profile update (ISO)",
+    "Academic | School level","Academic | Track","Academic | Stream / Section","Academic | Class / Group","Academic | Completion date (ISO)","Academic | Assigned class / teacher",
+    "Result | Class","Result | Trimester","Result | Control note","Result | Oral note","Result | Synthesis note","Result | Average","Result | Publication status","Result | Published at (ISO)","Result | Last updated (ISO)"
+  ];
   const lines=[header.map(csvCell).join(",")];
   data.users.forEach((u,i)=>{
-    const base=Object.fromEntries(exportProfileFields(u,data.extras.get(u.id)));
-    const grades=data.extras.get(u.id)?.grades||[];
-    if(!grades.length)lines.push([i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],base.Role,base["Approval status"],base["Account access"],base.Bio,base["Profile photo URL"],base.Registered,base["Last profile update"],base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],base["Academic completion date"],base["Teacher / assigned class"],"Not available","Not available","Not available","Not available","Not available","Not available","Not available","Not available"].map(csvCell).join(","));
-    else grades.forEach(g=>lines.push([i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],base.Role,base["Approval status"],base["Account access"],base.Bio,base["Profile photo URL"],base.Registered,base["Last profile update"],base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],base["Academic completion date"],base["Teacher / assigned class"],g.class_name,g.trimester,g.control_note,g.oral_note,g.synthese_note,g.average,g.is_published?"Published":"Not published",exportDate(g.published_at),exportDate(g.updated_at)].map(csvCell).join(",")));
+    const extra=data.extras.get(u.id)||{},base=Object.fromEntries(exportProfileFields(u,extra));
+    const shared=[i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],u.bio||"",u.photo_url||"",base.Role,base["Approval status"],base["Account access"],csvDate(u.created_at),csvDate(u.updated_at),base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],csvDate(u.academic_completed_at),base["Teacher / assigned class"]];
+    const grades=extra.grades||[];
+    if(!grades.length)lines.push([...shared,"","","","","","","","",""].map(csvCell).join(","));
+    else grades.forEach(g=>lines.push([...shared,g.class_name||"",g.trimester??"",g.control_note??"",g.oral_note??"",g.synthese_note??"",g.average??"",g.is_published?"Published":"Not published",csvDate(g.published_at),csvDate(g.updated_at)].map(csvCell).join(",")));
   });
-  // BOM makes French/Arabic names open correctly in common spreadsheet apps.
-  downloadBlob(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8;"}),"mactalk-users-export.csv");
+  // UTF-8 BOM preserves Arabic/French names in common spreadsheet applications.
+  downloadBlob(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8;"}),"mactalk-users-organized.csv");
 }
 function loadScript(src,globalCheck){
   return new Promise((resolve,reject)=>{
@@ -277,45 +294,75 @@ async function ensurePDF(){
   return window.jspdf.jsPDF;
 }
 async function exportPDF(data){
-  const JsPDF=await ensurePDF(),doc=new JsPDF({unit:"mm",format:"a4"});
-  const navy=[16,36,62],yellow=[255,198,41],blue=[38,119,232],muted=[103,117,137];
-  const pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight();
-  const footer=()=>{const n=doc.internal.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setDrawColor(229,234,241);doc.line(16,pageH-15,pageW-16,pageH-15);doc.setFontSize(8);doc.setTextColor(...muted);doc.text("Mac&Talk · Users Management",16,pageH-9);doc.text(`Page ${p} of ${n}`,pageW-16,pageH-9,{align:"right"});}};
-  doc.setFillColor(...navy);doc.rect(0,0,pageW,64,"F");doc.setFillColor(...yellow);doc.roundedRect(16,16,12,12,2,2,"F");
-  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(24);doc.text("Mac&Talk",34,25);
-  doc.setFontSize(15);doc.text("Users Management Report",16,43);
-  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(`Generated ${new Date().toLocaleString()}`,16,53);
-  doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text("REPORT OVERVIEW",16,79);
-  const counts={total:data.users.length,approved:data.users.filter(u=>approvalStatus(u)==="approved").length,pending:data.users.filter(u=>approvalStatus(u)==="pending").length,blocked:data.users.filter(u=>u.is_blocked===true).length};
-  const boxes=[["Total users",counts.total],["Approved",counts.approved],["Pending",counts.pending],["Blocked",counts.blocked]];
-  boxes.forEach((b,i)=>{const x=16+i*45.5;doc.setFillColor(246,248,252);doc.roundedRect(x,86,41,22,3,3,"F");doc.setFontSize(8);doc.setTextColor(...muted);doc.text(b[0],x+3,94);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.setTextColor(...navy);doc.text(String(b[1]),x+3,103);});
-  doc.setFontSize(9);doc.setFont("helvetica","normal");doc.setTextColor(...muted);doc.text("This report contains the available profile, account, academic and recorded result information.",16,120,{maxWidth:175});
-  data.users.forEach((u,i)=>{
-    doc.addPage();let y=20;
-    doc.setFillColor(...navy);doc.roundedRect(16,y,pageW-32,18,3,3,"F");
-    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text(`${i+1}. ${String(u.display_name||"Unnamed user").slice(0,70)}`,21,y+11);
-    y+=28;
-    const extra=data.extras.get(u.id)||{};
-    const profile=exportProfileFields(u,extra);
-    const section=(title,rows)=>{
-      doc.setFillColor(...yellow);doc.roundedRect(16,y,pageW-32,8,1.5,1.5,"F");
-      doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text(title,19,y+5.5);y+=12;
-      doc.autoTable({startY:y,head:[["Information","Details"]],body:rows,theme:"grid",margin:{left:16,right:16,bottom:22},styles:{font:"helvetica",fontSize:8,cellPadding:2.7,overflow:"linebreak",textColor:navy,lineColor:[229,234,241]},headStyles:{fillColor:blue,textColor:255,fontStyle:"bold"},columnStyles:{0:{cellWidth:53,fontStyle:"bold"},1:{cellWidth:pageW-32-53}},didDrawPage:()=>{}});
-      y=doc.lastAutoTable.finalY+10;
+  const JsPDF=await ensurePDF(),doc=new JsPDF({unit:"mm",format:"a4",compress:true});
+  const navy=[16,36,62],yellow=[255,198,41],blue=[38,119,232],muted=[103,117,137],line=[226,232,240];
+  const pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight(),left=13,right=13,usableW=pageW-left-right;
+  const drawFooter=(page,total)=>{
+    doc.setDrawColor(...line);doc.setLineWidth(.25);doc.line(left,pageH-11,pageW-right,pageH-11);
+    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(...muted);
+    doc.text("Mac&Talk · Users Management",left,pageH-6.5);
+    doc.text(`User ${page} of ${total}`,pageW-right,pageH-6.5,{align:"right"});
+  };
+  const users=data.users;
+  if(!users.length){
+    doc.setFillColor(...navy);doc.rect(0,0,pageW,35,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(19);doc.text("Mac&Talk",left,15);doc.setFontSize(11);doc.text("Users Management Report",left,25);
+    doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("No users are available to export.",left,50);
+  }
+  users.forEach((u,i)=>{
+    if(i>0)doc.addPage();
+    const extra=data.extras.get(u.id)||{},profile=exportProfileFields(u,extra),grades=extra.grades||[];
+    // Branded compact header; every user starts on a fresh page.
+    doc.setFillColor(...navy);doc.rect(0,0,pageW,31,"F");
+    doc.setFillColor(...yellow);doc.roundedRect(left,8,8,8,1.5,1.5,"F");
+    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(17);doc.text("Mac&Talk",left+12,15);
+    doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("USERS MANAGEMENT · INDIVIDUAL PROFILE",left,25);
+    doc.setFillColor(...blue);doc.roundedRect(pageW-49,9,36,10,2,2,"F");doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(255,255,255);doc.text(`USER ${i+1}`,pageW-31,15.5,{align:"center"});
+
+    let y=38;
+    doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(...navy);
+    const name=String(u.display_name||"Unnamed user");doc.text(name,left,y,{maxWidth:usableW-3});
+    y+=5;
+    doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...muted);
+    doc.text([u.email||"No email",u.mac_talk_id?`Mac&Talk ID: ${u.mac_talk_id}`:""].filter(Boolean).join("  ·  "),left,y,{maxWidth:usableW});
+    y+=5;
+
+    const section=(title,rows,opts={})=>{
+      doc.setFillColor(...yellow);doc.roundedRect(left,y,usableW,6,1,1,"F");
+      doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.setTextColor(...navy);doc.text(title,left+2,y+4.1);
+      y+=7;
+      doc.autoTable({startY:y,head:[["INFORMATION","DETAILS"]],body:rows,theme:"grid",margin:{left,right,bottom:14,top:8},tableWidth:usableW,
+        styles:{font:"helvetica",fontSize:6.7,cellPadding:1.35,overflow:"linebreak",valign:"middle",textColor:navy,lineColor:line,lineWidth:.18},
+        headStyles:{fillColor:blue,textColor:255,fontStyle:"bold",fontSize:6.5,cellPadding:1.5},
+        columnStyles:{0:{cellWidth:43,fontStyle:"bold",textColor:muted},1:{cellWidth:usableW-43}},
+        rowPageBreak:"avoid",pageBreak:"avoid",showHead:"everyPage"
+      });
+      y=doc.lastAutoTable.finalY+3;
     };
     section("PROFILE & ACCOUNT",profile.slice(0,11));
-    if(y>pageH-48){doc.addPage();y=20;}
     section("ACADEMIC INFORMATION",profile.slice(11));
-    const grades=extra.grades||[];
+
+    doc.setFillColor(...yellow);doc.roundedRect(left,y,usableW,6,1,1,"F");doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.setTextColor(...navy);doc.text("ACADEMIC RESULTS",left+2,y+4.1);y+=7;
     if(grades.length){
-      if(y>pageH-65){doc.addPage();y=20;}
-      doc.setFillColor(...yellow);doc.roundedRect(16,y,pageW-32,8,1.5,1.5,"F");doc.setTextColor(...navy);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("RESULTS",19,y+5.5);y+=12;
-      doc.autoTable({startY:y,head:[["Class","Trimester","Control","Oral","Synthesis","Average","Publication","Published at"]],body:grades.map(g=>[exportText(g.class_name),exportText(g.trimester),exportText(g.control_note),exportText(g.oral_note),exportText(g.synthese_note),exportText(g.average),g.is_published?"Published":"Not published",g.published_at?exportDate(g.published_at):"Not published"]),theme:"grid",margin:{left:16,right:16,bottom:22},styles:{fontSize:6.5,cellPadding:2.1,overflow:"linebreak"},headStyles:{fillColor:blue,textColor:255}});
+      doc.autoTable({startY:y,head:[["CLASS","TRIMESTER","CONTROL","ORAL","SYNTHESIS","AVERAGE","STATUS"]],
+        body:grades.map(g=>[exportText(g.class_name),String(g.trimester??"—"),exportText(g.control_note),exportText(g.oral_note),exportText(g.synthese_note),exportText(g.average),g.is_published?"Published":"Not published"]),
+        theme:"grid",margin:{left,right,bottom:14,top:8},tableWidth:usableW,
+        styles:{font:"helvetica",fontSize:6.3,cellPadding:1.45,overflow:"linebreak",valign:"middle",textColor:navy,lineColor:line,lineWidth:.18,halign:"center"},
+        headStyles:{fillColor:blue,textColor:255,fontStyle:"bold",fontSize:6.1,cellPadding:1.5},
+        columnStyles:{0:{cellWidth:usableW*.28,halign:"left"},1:{cellWidth:usableW*.12},2:{cellWidth:usableW*.11},3:{cellWidth:usableW*.09},4:{cellWidth:usableW*.13},5:{cellWidth:usableW*.11},6:{cellWidth:usableW*.16}},
+        rowPageBreak:"avoid",pageBreak:"avoid"
+      });
+      y=doc.lastAutoTable.finalY+2;
+      doc.setFont("helvetica","normal");doc.setFontSize(6);doc.setTextColor(...muted);
+      const dates=grades.map(g=>g.published_at?`T${g.trimester}: ${exportDate(g.published_at)}`:"").filter(Boolean);
+      if(dates.length&&y<pageH-18)doc.text("Published: "+dates.join("  ·  "),left,y,{maxWidth:usableW});
     }else{
-      doc.setFont("helvetica","italic");doc.setFontSize(8);doc.setTextColor(...muted);doc.text("No result records are available for this user.",16,Math.min(y+2,pageH-22));
+      doc.setFont("helvetica","italic");doc.setFontSize(7);doc.setTextColor(...muted);doc.text("No result records are available for this user.",left,y+2);
     }
+    // The compact layout is deliberately sized for a single A4 sheet per user.
+    // Add footer to this user's page without inserting a report cover page.
+    drawFooter(i+1,users.length);
   });
-  footer();doc.save("mactalk-users-report.pdf");
+  doc.save("mactalk-users-one-page-per-user.pdf");
 }
 async function exportWord(data){
   await loadScript("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js",()=>!!window.docx?.Document);
