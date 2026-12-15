@@ -175,59 +175,70 @@ async function collectExportData(){
   const users=exportUserRows();
   const ids=users.map(u=>u.id).filter(Boolean);
   const extras=new Map(users.map(u=>[u.id,{grades:[],classes:[]}]));
-  if(!ids.length)return {users,extras,gradeError:null};
+  const teacherStats=new Map(users.filter(u=>String(u.role||"").toLowerCase()==="teacher").map(u=>[u.id,{classes:[],studentIds:new Set(),studentCount:0}]));
+  if(!ids.length)return {users,extras,teacherStats,gradeError:null};
 
-  // Fetch the exact grade columns used by the Results tab. Chunking avoids
-  // oversized PostgREST requests when the workspace contains many students.
-  let gradeError=null;
-  for(let offset=0;offset<ids.length;offset+=100){
-    const batch=ids.slice(offset,offset+100);
+  const studentIds=users.filter(u=>String(u.role||"").toLowerCase()==="student").map(u=>u.id);
+  for(let offset=0;offset<studentIds.length;offset+=100){
+    const batch=studentIds.slice(offset,offset+100);
     const {data,error}=await supabase.from("class_student_grades")
       .select("id,class_id,student_id,trimester,control_note,oral_note,synthese_note,average,updated_at,is_published,published_at,class:teacher_classes(class_name)")
       .in("student_id",batch)
       .order("student_id",{ascending:true})
       .order("trimester",{ascending:true});
-    if(error){gradeError=error;break;}
+    if(error)throw new Error("Could not read student grades from class_student_grades: "+error.message);
     (data||[]).forEach(g=>extras.get(g.student_id)?.grades.push(g));
   }
-  if(gradeError)throw new Error("Could not read student grades from class_student_grades: "+gradeError.message);
 
-  for(let offset=0;offset<ids.length;offset+=100){
-    const batch=ids.slice(offset,offset+100);
+  for(let offset=0;offset<studentIds.length;offset+=100){
+    const batch=studentIds.slice(offset,offset+100);
     const {data,error}=await supabase.from("class_students")
-      .select("student_id,class_id,group_id")
+      .select("student_id,class_id,group_id,added_at")
       .in("student_id",batch);
     if(error)throw new Error("Could not read student class assignments: "+error.message);
     (data||[]).forEach(c=>extras.get(c.student_id)?.classes.push(c));
   }
-  const classIds=[...new Set([...extras.values()].flatMap(x=>x.classes.map(c=>c.class_id).filter(Boolean)))];
-  const classMap=new Map();
-  for(let offset=0;offset<classIds.length;offset+=100){
-    const batch=classIds.slice(offset,offset+100);
-    const {data,error}=await supabase.from("teacher_classes")
-      .select("id,class_name,teacher_id,school_level,school_track,school_stream")
-      .in("id",batch);
-    if(error)throw new Error("Could not read class details: "+error.message);
-    (data||[]).forEach(c=>classMap.set(c.id,c));
-  }
-  const teacherIds=[...new Set([...classMap.values()].map(c=>c.teacher_id).filter(Boolean))];
-  const teacherNames=new Map();
+
+  const teacherIds=[...teacherStats.keys()];
+  let teacherClassRows=[];
   for(let offset=0;offset<teacherIds.length;offset+=100){
     const batch=teacherIds.slice(offset,offset+100);
-    const {data,error}=await supabase.from("profiles").select("id,display_name,username").in("id",batch);
-    if(error)throw new Error("Could not read teacher names: "+error.message);
-    (data||[]).forEach(t=>teacherNames.set(t.id,t.display_name||t.username||"Teacher"));
+    const {data,error}=await supabase.from("teacher_classes")
+      .select("id,teacher_id,class_name,school_level,school_track,school_stream")
+      .in("teacher_id",batch);
+    if(error)throw new Error("Could not read teacher classes: "+error.message);
+    teacherClassRows.push(...(data||[]));
   }
-  extras.forEach(x=>{
-    x.classes.forEach(c=>{
-      c.teacher_classes=classMap.get(c.class_id)||null;
-      if(c.teacher_classes)c.teacher_name=teacherNames.get(c.teacher_classes.teacher_id)||"Not available";
-    });
-    x.grades.forEach(g=>{
-      g.class_name=g.class?.class_name||classMap.get(g.class_id)?.class_name||"Not available";
-    });
+
+  const teacherClassIds=[...new Set(teacherClassRows.map(c=>c.id).filter(Boolean))];
+  const teacherMemberships=[];
+  for(let offset=0;offset<teacherClassIds.length;offset+=100){
+    const batch=teacherClassIds.slice(offset,offset+100);
+    const {data,error}=await supabase.from("class_students")
+      .select("class_id,student_id")
+      .in("class_id",batch);
+    if(error)throw new Error("Could not count students with access to teacher classes: "+error.message);
+    teacherMemberships.push(...(data||[]));
+  }
+  const countsByClass=new Map();
+  const uniqueByTeacher=new Map();
+  teacherClassRows.forEach(c=>{
+    const rows=teacherMemberships.filter(m=>m.class_id===c.id);
+    const idsForClass=[...new Set(rows.map(m=>m.student_id).filter(Boolean))];
+    countsByClass.set(c.id,idsForClass.length);
+    const stat=teacherStats.get(c.teacher_id);
+    if(stat){
+      stat.classes.push({...c,student_count:idsForClass.length});
+      idsForClass.forEach(id=>stat.studentIds.add(id));
+    }
   });
-  return {users,extras,gradeError:null};
+  teacherStats.forEach(stat=>{
+    stat.studentCount=stat.studentIds.size;
+    delete stat.studentIds;
+    stat.classes.sort((a,b)=>String(a.class_name||"").localeCompare(String(b.class_name||"")));
+  });
+
+  return {users,extras,teacherStats,gradeError:null};
 }
 function exportProfileFields(u,extra){
   const classLines=(extra?.classes||[]).map(c=>{
@@ -267,14 +278,23 @@ function exportCSV(data){
     "User #","User | Full name","User | Username","User | Email","User | Mac&Talk ID","User | Bio","User | Profile photo URL",
     "Account | Role","Account | Approval status","Account | Access","Account | Registered (ISO)","Account | Last profile update (ISO)",
     "Academic | School level","Academic | Track","Academic | Stream / Section","Academic | Class / Group","Academic | Completion date (ISO)","Academic | Assigned class / teacher",
+    "Teacher | Number of classes","Teacher | Students with access (unique)","Teacher | Classes and students",
     "Result | Class","Result | Trimester","Result | Control note","Result | Oral note","Result | Synthesis note","Result | Average","Result | Publication status","Result | Published at (ISO)","Result | Last updated (ISO)"
   ];
   const lines=[header.map(csvCell).join(",")];
   data.users.forEach((u,i)=>{
     const extra=data.extras.get(u.id)||{},base=Object.fromEntries(exportProfileFields(u,extra));
-    const shared=[i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],u.bio||"",u.photo_url||"",base.Role,base["Approval status"],base["Account access"],csvDate(u.created_at),csvDate(u.updated_at),base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],csvDate(u.academic_completed_at),base["Teacher / assigned class"]];
+    const teacher=data.teacherStats?.get(u.id);
+    const teacherClassText=String(u.role||"").toLowerCase()==="teacher"&&teacher
+      ? teacher.classes.map(c=>`${c.class_name||"Class"} (${c.student_count} students)`).join("; ")
+      : base["Teacher / assigned class"];
+    const teacherClasses=String(u.role||"").toLowerCase()==="teacher"&&teacher?teacher.classes:[];
+    const shared=[i+1,base["Full name"],base.Username,base.Email,base["Mac&Talk ID"],u.bio||"",u.photo_url||"",base.Role,base["Approval status"],base["Account access"],csvDate(u.created_at),csvDate(u.updated_at),base["School level"],base.Track,base["Stream / Section"],base["Class / Group"],csvDate(u.academic_completed_at),teacherClassText,
+      teacher?teacher.classes.length:"",teacher?teacher.studentCount:"",teacherClasses.map(c=>`${c.class_name||"Class"}: ${c.student_count}`).join("; ")];
     const grades=extra.grades||[];
-    if(!grades.length)lines.push([...shared,"","","","","","","","",""].map(csvCell).join(","));
+    if(String(u.role||"").toLowerCase()==="teacher"){
+      lines.push([...shared,"","","","","","","","",""].map(csvCell).join(","));
+    }else if(!grades.length)lines.push([...shared,"","","","","","","","",""].map(csvCell).join(","));
     else grades.forEach(g=>lines.push([...shared,g.class_name||"",g.trimester??"",g.control_note??"",g.oral_note??"",g.synthese_note??"",g.average??"",g.is_published?"Published":"Not published",csvDate(g.published_at),csvDate(g.updated_at)].map(csvCell).join(",")));
   });
   // UTF-8 BOM preserves Arabic/French names in common spreadsheet applications.
@@ -293,76 +313,207 @@ async function ensurePDF(){
   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",()=>typeof window.jspdf?.jsPDF?.API?.autoTable==="function");
   return window.jspdf.jsPDF;
 }
-async function exportPDF(data){
-  const JsPDF=await ensurePDF(),doc=new JsPDF({unit:"mm",format:"a4",compress:true});
-  const navy=[16,36,62],yellow=[255,198,41],blue=[38,119,232],muted=[103,117,137],line=[226,232,240];
-  const pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight(),left=13,right=13,usableW=pageW-left-right;
-  const drawFooter=(page,total)=>{
-    doc.setDrawColor(...line);doc.setLineWidth(.25);doc.line(left,pageH-11,pageW-right,pageH-11);
-    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(...muted);
-    doc.text("Mac&Talk · Users Management",left,pageH-6.5);
-    doc.text(`User ${page} of ${total}`,pageW-right,pageH-6.5,{align:"right"});
-  };
-  const users=data.users;
-  if(!users.length){
-    doc.setFillColor(...navy);doc.rect(0,0,pageW,35,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(19);doc.text("Mac&Talk",left,15);doc.setFontSize(11);doc.text("Users Management Report",left,25);
-    doc.setTextColor(...muted);doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("No users are available to export.",left,50);
-  }
-  users.forEach((u,i)=>{
-    if(i>0)doc.addPage();
-    const extra=data.extras.get(u.id)||{},profile=exportProfileFields(u,extra),grades=extra.grades||[];
-    // Branded compact header; every user starts on a fresh page.
-    doc.setFillColor(...navy);doc.rect(0,0,pageW,31,"F");
-    doc.setFillColor(...yellow);doc.roundedRect(left,8,8,8,1.5,1.5,"F");
-    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(17);doc.text("Mac&Talk",left+12,15);
-    doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("USERS MANAGEMENT · INDIVIDUAL PROFILE",left,25);
-    doc.setFillColor(...blue);doc.roundedRect(pageW-49,9,36,10,2,2,"F");doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(255,255,255);doc.text(`USER ${i+1}`,pageW-31,15.5,{align:"center"});
-
-    let y=38;
-    doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(...navy);
-    const name=String(u.display_name||"Unnamed user");doc.text(name,left,y,{maxWidth:usableW-3});
-    y+=5;
-    doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...muted);
-    doc.text([u.email||"No email",u.mac_talk_id?`Mac&Talk ID: ${u.mac_talk_id}`:""].filter(Boolean).join("  ·  "),left,y,{maxWidth:usableW});
-    y+=5;
-
-    const section=(title,rows,opts={})=>{
-      doc.setFillColor(...yellow);doc.roundedRect(left,y,usableW,6,1,1,"F");
-      doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.setTextColor(...navy);doc.text(title,left+2,y+4.1);
-      y+=7;
-      doc.autoTable({startY:y,head:[["INFORMATION","DETAILS"]],body:rows,theme:"grid",margin:{left,right,bottom:14,top:8},tableWidth:usableW,
-        styles:{font:"helvetica",fontSize:6.7,cellPadding:1.35,overflow:"linebreak",valign:"middle",textColor:navy,lineColor:line,lineWidth:.18},
-        headStyles:{fillColor:blue,textColor:255,fontStyle:"bold",fontSize:6.5,cellPadding:1.5},
-        columnStyles:{0:{cellWidth:43,fontStyle:"bold",textColor:muted},1:{cellWidth:usableW-43}},
-        rowPageBreak:"avoid",pageBreak:"avoid",showHead:"everyPage"
-      });
-      y=doc.lastAutoTable.finalY+3;
-    };
-    section("PROFILE & ACCOUNT",profile.slice(0,11));
-    section("ACADEMIC INFORMATION",profile.slice(11));
-
-    doc.setFillColor(...yellow);doc.roundedRect(left,y,usableW,6,1,1,"F");doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.setTextColor(...navy);doc.text("ACADEMIC RESULTS",left+2,y+4.1);y+=7;
-    if(grades.length){
-      doc.autoTable({startY:y,head:[["CLASS","TRIMESTER","CONTROL","ORAL","SYNTHESIS","AVERAGE","STATUS"]],
-        body:grades.map(g=>[exportText(g.class_name),String(g.trimester??"—"),exportText(g.control_note),exportText(g.oral_note),exportText(g.synthese_note),exportText(g.average),g.is_published?"Published":"Not published"]),
-        theme:"grid",margin:{left,right,bottom:14,top:8},tableWidth:usableW,
-        styles:{font:"helvetica",fontSize:6.3,cellPadding:1.45,overflow:"linebreak",valign:"middle",textColor:navy,lineColor:line,lineWidth:.18,halign:"center"},
-        headStyles:{fillColor:blue,textColor:255,fontStyle:"bold",fontSize:6.1,cellPadding:1.5},
-        columnStyles:{0:{cellWidth:usableW*.28,halign:"left"},1:{cellWidth:usableW*.12},2:{cellWidth:usableW*.11},3:{cellWidth:usableW*.09},4:{cellWidth:usableW*.13},5:{cellWidth:usableW*.11},6:{cellWidth:usableW*.16}},
-        rowPageBreak:"avoid",pageBreak:"avoid"
-      });
-      y=doc.lastAutoTable.finalY+2;
-      doc.setFont("helvetica","normal");doc.setFontSize(6);doc.setTextColor(...muted);
-      const dates=grades.map(g=>g.published_at?`T${g.trimester}: ${exportDate(g.published_at)}`:"").filter(Boolean);
-      if(dates.length&&y<pageH-18)doc.text("Published: "+dates.join("  ·  "),left,y,{maxWidth:usableW});
-    }else{
-      doc.setFont("helvetica","italic");doc.setFontSize(7);doc.setTextColor(...muted);doc.text("No result records are available for this user.",left,y+2);
-    }
-    // The compact layout is deliberately sized for a single A4 sheet per user.
-    // Add footer to this user's page without inserting a report cover page.
-    drawFooter(i+1,users.length);
+async function createVerificationRecords(data){
+  const reportId="MT-"+new Date().toISOString().replace(/[-:TZ.]/g,"").slice(0,14)+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
+  const documents=[{document_type:"report",record_id:reportId}];
+  data.users.forEach(u=>documents.push({document_type:"user",record_id:u.id}));
+  const {data:result,error}=await supabase.functions.invoke("report-verification",{
+    body:{action:"create",report_id:reportId,documents}
   });
-  doc.save("mactalk-users-one-page-per-user.pdf");
+  if(error)throw new Error("QR verification service is not ready. Deploy the report-verification Edge Function and SQL setup first. "+error.message);
+  if(!result?.documents?.length)throw new Error("The verification service did not return QR tokens.");
+  const tokenMap=new Map(result.documents.map(x=>[x.document_type+":"+x.record_id,x.token]));
+  return {reportId,tokenMap};
+}
+async function ensureQRCode(){
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.4/qrcode.min.js",()=>!!window.QRCode?.toDataURL);
+}
+async function makeVerificationQR(token){
+  await ensureQRCode();
+  const url=new URL("verify.html",location.href);
+  url.searchParams.set("token",token);
+  return await QRCode.toDataURL(url.toString(),{width:180,margin:1,errorCorrectionLevel:"M"});
+}
+async function exportPDF(data){
+  const verification=await createVerificationRecords(data);
+  const JsPDF=await ensurePDF(),doc=new JsPDF({unit:"mm",format:"a4",compress:true});
+  const navy=[16,36,62],yellow=[255,198,41],blue=[38,119,232],muted=[103,117,137],line=[226,232,240],green=[22,115,78],red=[165,45,58];
+  const pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight(),left=12,right=12,usableW=pageW-left-right;
+  const students=data.users.filter(u=>String(u.role||"").toLowerCase()==="student");
+  const teachers=data.users.filter(u=>String(u.role||"").toLowerCase()==="teacher");
+  const approved=data.users.filter(u=>approvalStatus(u)==="approved");
+  const pending=data.users.filter(u=>approvalStatus(u)==="pending");
+  const rejected=data.users.filter(u=>approvalStatus(u)==="rejected");
+  const blocked=data.users.filter(u=>u.is_blocked===true);
+  const gradeRows=[...data.extras.values()].flatMap(x=>x.grades||[]);
+  const studentsWithGrades=students.filter(u=>(data.extras.get(u.id)?.grades||[]).length>0);
+  const publishedGrades=gradeRows.filter(g=>g.is_published===true).length;
+  const unpublishedGrades=gradeRows.filter(g=>g.is_published!==true).length;
+  const teacherClassTotal=[...data.teacherStats.values()].reduce((n,t)=>n+t.classes.length,0);
+  const teacherStudentAccess=[...data.teacherStats.values()].reduce((n,t)=>n+t.studentCount,0);
+  const generatedAt=new Date();
+  const reportToken=verification.tokenMap.get("report:"+verification.reportId);
+  if(!reportToken)throw new Error("Report QR token is missing.");
+  const reportQR=await makeVerificationQR(reportToken);
+
+  const footer=(label)=>{
+    doc.setDrawColor(...line);doc.setLineWidth(.25);doc.line(left,pageH-10,pageW-right,pageH-10);
+    doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.setTextColor(...muted);
+    doc.text("Mac&Talk · Confidential administrative export",left,pageH-5.5);
+    doc.text(label,pageW-right,pageH-5.5,{align:"right"});
+  };
+  const titleBar=(subtitle)=>{
+    doc.setFillColor(...navy);doc.rect(0,0,pageW,34,"F");
+    doc.setFillColor(...yellow);doc.roundedRect(left,8,8,8,1.5,1.5,"F");
+    doc.setFont("helvetica","bold");doc.setFontSize(19);doc.setTextColor(255,255,255);doc.text("Mac&Talk",left+12,15);
+    doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text(subtitle,left,26);
+  };
+  const statCard=(x,y,w,label,value)=>{
+    doc.setDrawColor(...line);doc.setFillColor(248,250,253);doc.roundedRect(x,y,w,17,2,2,"FD");
+    doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.setTextColor(...muted);doc.text(label,x+3,y+5.5);
+    doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(...navy);doc.text(String(value),x+3,y+13.5);
+  };
+  const reportSection=(label,rows,y)=>{
+    doc.setFillColor(...yellow);doc.roundedRect(left,y,usableW,6,1,1,"F");
+    doc.setFont("helvetica","bold");doc.setFontSize(7.2);doc.setTextColor(...navy);doc.text(label,left+2,y+4.1);
+    doc.autoTable({startY:y+7,head:[["METRIC","COUNT"]],body:rows,theme:"grid",margin:{left,right,bottom:13},tableWidth:usableW,
+      styles:{font:"helvetica",fontSize:7,cellPadding:1.45,overflow:"linebreak",valign:"middle",textColor:navy,lineColor:line,lineWidth:.18},
+      headStyles:{fillColor:blue,textColor:255,fontStyle:"bold",fontSize:6.8,cellPadding:1.5},
+      columnStyles:{0:{cellWidth:usableW-28,fontStyle:"bold"},1:{cellWidth:28,halign:"center"}},
+      rowPageBreak:"avoid",pageBreak:"avoid"});
+    return doc.lastAutoTable.finalY+3;
+  };
+
+  // PAGE 1 — Administrative report.
+  titleBar("ADMIN REPORT · USERS & ACADEMIC OVERVIEW");
+  doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(210,220,232);
+  doc.text(`REPORT ID: ${verification.reportId}`,left,31);
+  doc.text(`GENERATED: ${generatedAt.toLocaleString()}`,pageW-right,31,{align:"right"});
+  let y=41;
+  const cardGap=3,cardW=(usableW-cardGap*3)/4;
+  statCard(left,y,cardW,"TOTAL REGISTERED USERS",data.users.length);
+  statCard(left+cardW+cardGap,y,cardW,"STUDENTS",students.length);
+  statCard(left+2*(cardW+cardGap),y,cardW,"TEACHERS",teachers.length);
+  statCard(left+3*(cardW+cardGap),y,cardW,"ADMINISTRATORS",data.users.filter(u=>String(u.role||"").toLowerCase()==="admin").length);
+  y+=21;
+  const leftRows=[
+    ["Approved users",approved.length],["Pending users",pending.length],
+    ["Rejected users",rejected.length],["Blocked accounts",blocked.length]
+  ];
+  const rightRows=[
+    ["Students with grades",studentsWithGrades.length],
+    ["Students without grades",Math.max(0,students.length-studentsWithGrades.length)],
+    ["Published grade records",publishedGrades],["Unpublished grade records",unpublishedGrades]
+  ];
+  const half=(usableW-5)/2;
+  const miniTable=(x,rows,label)=>{
+    doc.setFillColor(...yellow);doc.roundedRect(x,y,half,6,1,1,"F");doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(...navy);doc.text(label,x+2,y+4.1);
+    doc.autoTable({startY:y+7,head:[["METRIC","COUNT"]],body:rows,theme:"grid",margin:{left:x,right:pageW-(x+half),bottom:12},tableWidth:half,
+      styles:{font:"helvetica",fontSize:6.5,cellPadding:1.35,textColor:navy,lineColor:line,lineWidth:.18},
+      headStyles:{fillColor:blue,textColor:255,fontSize:6.2,cellPadding:1.3},
+      columnStyles:{0:{cellWidth:half-19},1:{cellWidth:19,halign:"center"}},rowPageBreak:"avoid",pageBreak:"avoid"});
+    return doc.lastAutoTable.finalY;
+  };
+  const yLeft=miniTable(left,leftRows,"ACCOUNT STATUS");
+  const yRight=miniTable(left+half+5,rightRows,"ACADEMIC RESULTS");
+  y=Math.max(yLeft,yRight)+4;
+  y=reportSection("TEACHER ACCESS OVERVIEW",[
+    ["Teachers with assigned classes",teachers.filter(t=>(data.teacherStats.get(t.id)?.classes||[]).length>0).length],
+    ["Total teacher classes",teacherClassTotal],
+    ["Teacher-class student access counts (sum per class)",teacherStudentAccess]
+  ],y);
+  y=reportSection("USER DISTRIBUTION",[
+    ["Students",students.length],["Teachers",teachers.length],
+    ["Administrators",data.users.filter(u=>String(u.role||"").toLowerCase()==="admin").length]
+  ],y);
+  doc.setFillColor(248,250,253);doc.roundedRect(left,y,usableW-39,22,2,2,"F");
+  doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(...navy);doc.text("ADMINISTRATIVE CONCLUSION",left+3,y+5);
+  doc.setFont("helvetica","normal");doc.setFontSize(6.5);doc.setTextColor(...muted);
+  const conclusion=`The system contains ${data.users.length} registered users: ${students.length} students, ${teachers.length} teachers and ${data.users.filter(u=>String(u.role||"").toLowerCase()==="admin").length} administrators. ${pending.length} accounts are pending, ${blocked.length} are blocked, and ${studentsWithGrades.length} students have at least one recorded grade.`;
+  doc.text(doc.splitTextToSize(conclusion,usableW-45),left+3,y+10);
+  doc.addImage(reportQR,"PNG",pageW-right-27,y-1,25,25);
+  doc.setFont("helvetica","bold");doc.setFontSize(5.5);doc.setTextColor(...blue);doc.text("SCAN TO VERIFY REPORT",pageW-right-27,y+26,{align:"center"});
+  footer("ADMIN REPORT · PAGE 1");
+
+  // One A4 page per user, after the administrative report.
+  for(let i=0;i<data.users.length;i++){
+    doc.addPage();
+    const u=data.users[i],extra=data.extras.get(u.id)||{},role=String(u.role||"student").toLowerCase();
+    const token=verification.tokenMap.get("user:"+u.id);
+    if(!token)throw new Error("Missing individual QR token for "+(u.display_name||u.id));
+    const qr=await makeVerificationQR(token);
+    titleBar(role==="teacher"?"TEACHER RECORD · CLASSES & STUDENT ACCESS":"INDIVIDUAL USER RECORD");
+    doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(...navy);
+    doc.text(String(u.display_name||"Unnamed user").slice(0,100),left,43,{maxWidth:usableW-31});
+    doc.setFont("helvetica","normal");doc.setFontSize(6.6);doc.setTextColor(...muted);
+    doc.text(`${u.email||"No email"}  ·  ${u.mac_talk_id||"No Mac&Talk ID"}`,left,48,{maxWidth:usableW-31});
+    doc.addImage(qr,"PNG",pageW-right-24,37,22,22);
+    doc.setFont("helvetica","bold");doc.setFontSize(5.3);doc.setTextColor(...blue);doc.text("VERIFY RECORD",pageW-right-24,61,{align:"center"});
+    let cy=66;
+    const accountRows=[
+      ["Profile ID",u.id],["Role",role.toUpperCase()],["Approval status",approvalStatus(u).toUpperCase()],
+      ["Account access",u.is_blocked===true?"BLOCKED":"ACTIVE"],["Mac&Talk ID",u.mac_talk_id||"Not assigned"],
+      ["Registered",exportDate(u.created_at)]
+    ];
+    const compactTable=(heading,rows,columns=["INFORMATION","DETAILS"])=>{
+      doc.setFillColor(...yellow);doc.roundedRect(left,cy,usableW,5.5,1,1,"F");
+      doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(...navy);doc.text(heading,left+2,cy+3.8);cy+=6.2;
+      doc.autoTable({startY:cy,head:[columns],body:rows,theme:"grid",margin:{left,right,bottom:28,top:6},tableWidth:usableW,
+        styles:{font:"helvetica",fontSize:5.8,cellPadding:1.05,overflow:"linebreak",valign:"middle",textColor:navy,lineColor:line,lineWidth:.15},
+        headStyles:{fillColor:blue,textColor:255,fontStyle:"bold",fontSize:5.7,cellPadding:1.1},
+        columnStyles:{0:{cellWidth:42,fontStyle:"bold",textColor:muted},1:{cellWidth:usableW-42}},
+        rowPageBreak:"avoid",pageBreak:"avoid"});
+      cy=doc.lastAutoTable.finalY+2.2;
+    };
+    compactTable("PROFILE & ACCOUNT",accountRows);
+    if(role==="student"){
+      const classLines=(extra.classes||[]).map(c=>{
+        const g=(extra.grades||[]).find(x=>x.class_id===c.class_id);
+        return [c.class_id,g?.class_name].filter(Boolean).join(" · ");
+      });
+      compactTable("ACADEMIC INFORMATION",[
+        ["School level",u.school_level||"Not available"],["Track",u.school_track||"Not available"],
+        ["Stream / section",u.school_stream||"Not available"],["Class / group",u.school_class||classLines.join("; ")||"Not available"]
+      ]);
+      const grades=extra.grades||[];
+      if(grades.length){
+        doc.setFillColor(...yellow);doc.roundedRect(left,cy,usableW,5.5,1,1,"F");doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(...navy);doc.text("STUDENT RESULTS",left+2,cy+3.8);cy+=6.2;
+        doc.autoTable({startY:cy,head:[["CLASS","TRIM.","CONTROL","ORAL","SYNTHESIS","AVERAGE","PUBLISH"]],
+          body:grades.map(g=>[g.class_name||"Class",String(g.trimester??"—"),exportText(g.control_note),exportText(g.oral_note),exportText(g.synthese_note),exportText(g.average),g.is_published?"Yes":"No"]),
+          theme:"grid",margin:{left,right,bottom:28,top:6},tableWidth:usableW,
+          styles:{font:"helvetica",fontSize:5.5,cellPadding:.95,overflow:"linebreak",valign:"middle",textColor:navy,lineColor:line,lineWidth:.15,halign:"center"},
+          headStyles:{fillColor:blue,textColor:255,fontStyle:"bold",fontSize:5.2,cellPadding:1},
+          columnStyles:{0:{cellWidth:usableW*.25,halign:"left"},1:{cellWidth:usableW*.09},2:{cellWidth:usableW*.12},3:{cellWidth:usableW*.09},4:{cellWidth:usableW*.15},5:{cellWidth:usableW*.12},6:{cellWidth:usableW*.18}},
+          rowPageBreak:"avoid",pageBreak:"avoid"});
+        cy=doc.lastAutoTable.finalY+2;
+      }else{
+        doc.setFont("helvetica","italic");doc.setFontSize(6);doc.setTextColor(...muted);doc.text("No grade records are available for this student.",left,cy+2);cy+=5;
+      }
+    }else if(role==="teacher"){
+      const stats=data.teacherStats.get(u.id)||{classes:[],studentCount:0};
+      compactTable("TEACHER CLASS ACCESS",[
+        ["Number of classes",stats.classes.length],
+        ["Students with access (unique)",stats.studentCount]
+      ]);
+      const rows=stats.classes.map(c=>[c.class_name||"Unnamed class",[c.school_level,c.school_track,c.school_stream].filter(Boolean).join(" · ")||"Not available",String(c.student_count)]);
+      if(rows.length){
+        doc.autoTable({startY:cy,head:[["CLASS","ACADEMIC SECTION","STUDENTS WITH ACCESS"]],body:rows,theme:"grid",margin:{left,right,bottom:28,top:6},tableWidth:usableW,
+          styles:{font:"helvetica",fontSize:6,cellPadding:1.3,overflow:"linebreak",valign:"middle",textColor:navy,lineColor:line,lineWidth:.15},
+          headStyles:{fillColor:blue,textColor:255,fontStyle:"bold",fontSize:5.8,cellPadding:1.2},
+          columnStyles:{0:{cellWidth:usableW*.35},1:{cellWidth:usableW*.43},2:{cellWidth:usableW*.22,halign:"center"}},
+          rowPageBreak:"avoid",pageBreak:"avoid"});
+        cy=doc.lastAutoTable.finalY+2;
+      }else{
+        doc.setFont("helvetica","italic");doc.setFontSize(6);doc.setTextColor(...muted);doc.text("No classes are currently assigned to this teacher.",left,cy+2);
+      }
+    }else{
+      compactTable("ADMINISTRATOR RECORD",[
+        ["Account email",u.email||"Not available"],["Profile updated",exportDate(u.updated_at)]
+      ]);
+    }
+    footer(`USER ${i+1} OF ${data.users.length} · PAGE ${i+2}`);
+  }
+  doc.save("mactalk-admin-report-one-page-per-user.pdf");
 }
 async function exportWord(data){
   await loadScript("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js",()=>!!window.docx?.Document);
