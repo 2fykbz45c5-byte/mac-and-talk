@@ -101,6 +101,8 @@ const SUPABASE_URL="https://gprdmwjqgyrvqrgjkycc.supabase.co";
 const SUPABASE_KEY="sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
 const FIRST_ADMIN_EMAIL="jemaay55@gmail.com";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+
+window.supabaseClient = supabase;
 const $=id=>document.getElementById(id);const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let currentAdminId=null,currentAdminEmail="",managedUsers=[],selectedIds=new Set(),currentPage=1,confirmResolver=null,activeDetailUser=null,pendingUserChanges=[];
 function showGate(title,msg,link=false,loading=false){$("gateTitle").textContent=title;$("gateText").textContent=msg;$("spinner").classList.toggle("hidden",!loading);$("gateActions").classList.toggle("hidden",!link);$("gate").classList.remove("hidden");$("adminApp").classList.add("hidden");}
