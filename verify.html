@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mac&Talk | Secure Verification</title>
+<style>
+:root{--navy:#10243e;--yellow:#ffc629;--blue:#2677e8;--muted:#6b7788;--line:#e4e9f0;--bg:#f3f6fb}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);font-family:Inter,Arial,sans-serif;color:var(--navy);display:grid;place-items:center;padding:22px}
+.card{width:min(440px,100%);background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 55px #10243e12;overflow:hidden}
+.head{background:var(--navy);color:#fff;padding:25px 28px 22px}.brand{display:flex;align-items:center;gap:11px;font-size:22px;font-weight:850}.mark{width:39px;height:39px;border-radius:12px;background:var(--yellow);color:var(--navy);display:grid;place-items:center;font-weight:900}.head p{margin:12px 0 0;color:#d5dfeb;font-size:12px;letter-spacing:1px;font-weight:700}
+main{padding:28px}.eyebrow{font-size:10px;letter-spacing:1.3px;color:var(--blue);font-weight:850}h1{font-size:21px;margin:8px 0;color:var(--navy)}.hint{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 22px}
+label{display:block;font-size:12px;font-weight:800;margin-bottom:8px}input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;outline:none}input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2677e81a}
+button{width:100%;border:0;border-radius:10px;background:var(--yellow);color:var(--navy);font-weight:850;padding:13px;margin-top:13px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+.status{display:none;margin-top:17px;padding:13px;border-radius:10px;font-size:13px;line-height:1.5}.status.show{display:block}.status.error{background:#fff0f1;color:#a52d3a}.status.success{background:#e6f8ee;color:#146c49}
+.result{display:none;margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:15px}.result.show{display:block}.result-title{display:flex;align-items:center;gap:8px;font-weight:850}.check{width:25px;height:25px;border-radius:50%;background:#e6f8ee;color:#146c49;display:grid;place-items:center}.row{display:flex;justify-content:space-between;gap:15px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.row:last-child{border:0}.row span:first-child{color:var(--muted)}.row strong{text-align:right;overflow-wrap:anywhere;max-width:60%}.foot{text-align:center;color:var(--muted);font-size:11px;padding:0 25px 22px}
+</style>
+</head>
+<body>
+<section class="card">
+  <header class="head">
+    <div class="brand"><span class="mark">M&T</span><span>Mac&Talk</span></div>
+    <p>SECURE DOCUMENT VERIFICATION</p>
+  </header>
+  <main>
+    <div class="eyebrow">DOCUMENT AUTHENTICITY</div>
+    <h1>Enter verification password</h1>
+    <p class="hint">This private verification page checks the QR token against the Mac&Talk verification service. No record details are shown until the password is accepted.</p>
+    <form id="verifyForm">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required placeholder="Enter password">
+      <button id="submitBtn" type="submit">Verify</button>
+    </form>
+    <div id="status" class="status" role="status"></div>
+    <section id="result" class="result" aria-live="polite">
+      <div class="result-title"><span class="check">✓</span><span>Document verified</span></div>
+      <div class="row"><span>Verification</span><strong id="vStatus">Verified</strong></div>
+      <div class="row"><span>Document type</span><strong id="vType"></strong></div>
+      <div class="row"><span>Report ID</span><strong id="vReport"></strong></div>
+      <div class="row"><span>Record ID</span><strong id="vRecord"></strong></div>
+      <div class="row"><span>Generated</span><strong id="vDate"></strong></div>
+    </section>
+  </main>
+  <div class="foot">Mac&Talk · Official verification service</div>
+</section>
+<script type="module">
+const SUPABASE_URL="https://gprdmwjqgyrvqrgjkycc.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
+const token=new URLSearchParams(location.search).get("token")||"";
+const form=document.getElementById("verifyForm"),input=document.getElementById("password"),button=document.getElementById("submitBtn"),statusBox=document.getElementById("status"),result=document.getElementById("result");
+function status(message,type="error"){statusBox.textContent=message;statusBox.className="status show "+type;}
+form.addEventListener("submit",async e=>{
+  e.preventDefault();result.classList.remove("show");statusBox.className="status";
+  if(!token){status("This QR code does not contain a verification token.");return;}
+  if(!input.value){status("Enter the verification password.");return;}
+  button.disabled=true;button.textContent="Checking…";
+  try{
+    const response=await fetch(SUPABASE_URL+"/functions/v1/report-verification",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY},
+      body:JSON.stringify({action:"verify",token,password:input.value})
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok||payload.verified!==true){
+      status(payload.error||"Verification failed. Check the password or QR code.");
+      return;
+    }
+    document.getElementById("vStatus").textContent="Verified";
+    document.getElementById("vType").textContent=payload.document_type==="report"?"Administrative report":"Individual user record";
+    document.getElementById("vReport").textContent=payload.report_id||"—";
+    document.getElementById("vRecord").textContent=payload.record_id||"—";
+    document.getElementById("vDate").textContent=payload.generated_at?new Date(payload.generated_at).toLocaleString():"—";
+    result.classList.add("show");status("The QR token is valid and matches a record stored by Mac&Talk.","success");
+  }catch(err){status("Could not contact the verification service. Please try again later.");}
+  finally{button.disabled=false;button.textContent="Verify";}
+});
+</script>
+</body></html>
