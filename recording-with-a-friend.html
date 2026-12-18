@@ -2754,7 +2754,7 @@ a:focus-visible {
                row = result.data; error = result.error;
              } else {
                const presenterName = currentUser.user_metadata?.full_name || currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Mac&Talk member";
-               const result = await supabase.from("live_sessions").insert({ title, description, host:presenterName, host_name:presenterName, host_user_id:currentUser.id, owner_id:currentUser.id, emoji:"🎙️", status:"live", approved:true, cover_image_url:liveCoverUrl }).select("id,title,description,status,host_user_id,owner_id,approved").single();
+               const result = await supabase.from("live_sessions").insert({ title, description, host:presenterName, host_name:presenterName, host_user_id:currentUser.id, owner_id:currentUser.id, emoji:"🎙️", status:"live", approved:false, cover_image_url:liveCoverUrl }).select("id,title,description,status,host_user_id,owner_id,approved").single();
                row = result.data; error = result.error;
              }
              if (error) throw new Error("Could not start the live session: " + error.message + ". Check your live_sessions insert/update policies.");
@@ -2793,7 +2793,7 @@ a:focus-visible {
            const box = document.createElement("div");
            box.style.cssText = "width:min(100%,560px);max-height:92vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;color:#10243e;box-shadow:0 20px 60px rgba(0,0,0,.25)";
            const h = document.createElement("h2"); h.textContent = "Your live recording is ready";
-           const p = document.createElement("p"); p.textContent = "Your live has already ended. Preview the recording, then choose how you want users to find it.";
+           const p = document.createElement("p"); p.textContent = "Your live has ended. Preview the recording, then submit it to the admin for approval before it appears on the public page.";
            p.style.cssText = "color:#758195;font-size:13px;line-height:1.6;margin:10px 0 16px";
            const audio = document.createElement("audio"); audio.controls = true; audio.style.width = "100%";
            if (liveRecordingPreviewUrl) URL.revokeObjectURL(liveRecordingPreviewUrl);
@@ -2811,8 +2811,8 @@ a:focus-visible {
            const descInput = document.createElement("textarea"); descInput.value = liveRecordingDescription || ""; descInput.maxLength = 700; descInput.rows = 3;
            descInput.style.cssText = "display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:11px;border:1px solid #d7deea;border-radius:9px;resize:vertical"; descLabel.append(descInput);
            const actions = document.createElement("div"); actions.style.cssText = "display:flex;flex-wrap:wrap;gap:9px;margin-top:18px";
-           const podcastBtn = document.createElement("button"); podcastBtn.className = "studio-btn"; podcastBtn.textContent = "🎧 Publish as podcast";
-           const replayBtn = document.createElement("button"); replayBtn.className = "studio-btn yellow"; replayBtn.textContent = "🔴 Publish as ended live replay";
+           const podcastBtn = document.createElement("button"); podcastBtn.className = "studio-btn"; podcastBtn.textContent = "🎧 Submit as podcast";
+           const replayBtn = document.createElement("button"); replayBtn.className = "studio-btn yellow"; replayBtn.textContent = "🔴 Submit as ended live replay";
            const privateBtn = document.createElement("button"); privateBtn.className = "studio-btn danger"; privateBtn.textContent = "Discard recording";
            const status = document.createElement("p"); status.style.cssText = "font-size:12px;color:#758195;margin-top:12px";
            const publish = async (type) => {
@@ -2830,12 +2830,12 @@ a:focus-visible {
                const { error: uploadError } = await supabase.storage.from("podcasts").upload(objectPath, blob, { contentType, upsert: false });
                if (uploadError) throw new Error("Audio upload failed: " + uploadError.message);
                const name = currentUser.user_metadata?.full_name || currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Mac&Talk member";
-               const { error: insertError } = await supabase.from("podcast_episodes").insert({ host_user_id: currentUser.id, host_name: name, title: chosenTitle, description: safeText(descInput.value), audio_path: objectPath, cover_image_url: coverUrl, published: true, episode_type: type });
+               const { error: insertError } = await supabase.from("podcast_episodes").insert({ host_user_id: currentUser.id, host_name: name, title: chosenTitle, description: safeText(descInput.value), audio_path: objectPath, cover_image_url: coverUrl, published: false, episode_type: type });
                if (insertError) throw new Error("Recording details could not be saved: " + insertError.message + ". Run the updated media SQL.");
                modal.remove(); liveRecordingBlob = null; liveRecordingChunks = [];
                if (liveRecordingPreviewUrl) URL.revokeObjectURL(liveRecordingPreviewUrl); liveRecordingPreviewUrl = null;
-               setStudioStatus("liveStatus", type === "live_replay" ? "Published as a prerecorded live replay. It is a recording, not a live broadcast; it will appear wherever your public page displays episode_type = live_replay." : "Published as a podcast. Users can listen from the Podcast Library.");
-               showNotice(type === "live_replay" ? "Ended live replay published." : "Live recording published as a podcast."); await loadPodcasts();
+               setStudioStatus("liveStatus", type === "live_replay" ? "Submitted as an ended live replay for admin approval. It will not appear publicly until approved and published." : "Submitted as a podcast for admin approval. It will not appear publicly until approved and published.");
+               showNotice(type === "live_replay" ? "Ended live replay submitted for admin approval." : "Podcast submitted for admin approval."); await loadPodcasts();
              } catch (e) {
                console.error(e);
                if (objectPath) { try { await supabase.storage.from("podcasts").remove([objectPath]); } catch (_) {} }
@@ -2894,11 +2894,11 @@ a:focus-visible {
              const {error:uploadError}=await supabase.storage.from("podcasts").upload(path,podcastBlob,{contentType:uploadContentType,upsert:false});
              if (uploadError) throw new Error("Audio upload failed: "+uploadError.message+". Check the podcasts storage bucket and policies.");
              const name=currentUser.user_metadata?.full_name || currentUser.user_metadata?.display_name || currentUser.email?.split("@")[0] || "Mac&Talk member";
-             const {error:insertError}=await supabase.from("podcast_episodes").insert({host_user_id:currentUser.id,host_name:name,title,description:safeText($("podcastDescription").value),audio_path:path,cover_image_url:coverUrl,published:true,episode_type:asPrerecordedLive?"live_replay":"podcast"});
+             const {error:insertError}=await supabase.from("podcast_episodes").insert({host_user_id:currentUser.id,host_name:name,title,description:safeText($("podcastDescription").value),audio_path:path,cover_image_url:coverUrl,published:false,episode_type:asPrerecordedLive?"live_replay":"podcast"});
              if (insertError) { await supabase.storage.from("podcasts").remove([path]); throw new Error("Podcast details could not be saved: "+insertError.message); }
              podcastBlob=null; podcastChunks=[]; $("recordPreview").hidden=true; $("podcastForm").reset();
-             setStudioStatus("recordStatus", asPrerecordedLive ? "Published as a prerecorded live replay. It is not a real-time live stream; the public page must display episode_type = live_replay for it to appear in its Lives section." : "Published successfully! Your podcast is now available in the Podcast Library.");
-             showNotice(asPrerecordedLive ? "Prerecorded broadcast published." : "Podcast published for Mac&Talk users."); await loadPodcasts();
+             setStudioStatus("recordStatus", asPrerecordedLive ? "Submitted as an ended live replay for admin approval. It is not public until the admin approves and publishes it." : "Your podcast was submitted for admin approval. It is not public yet.");
+             showNotice(asPrerecordedLive ? "Prerecorded live replay submitted for admin approval." : "Podcast submitted for admin approval."); await loadPodcasts();
            } catch(e) { console.error(e); setStudioStatus("recordStatus", e.message || "Could not publish podcast.", true); }
            finally { btn.disabled=!podcastBlob?.size; otherBtn.disabled=!podcastBlob?.size; btn.textContent=asPrerecordedLive?"▶ Publish as Prerecorded Live":"📤 Publish Podcast"; }
          }
