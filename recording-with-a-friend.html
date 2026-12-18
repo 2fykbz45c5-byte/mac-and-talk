@@ -2997,7 +2997,7 @@ a:focus-visible {
             const name=currentUser.user_metadata?.full_name||currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"Mac&Talk member";
             const coverUrl=await uploadCoverImage($("friendLiveCoverInput")?.files?.[0],"live-covers");
             const fullDescription=[topic?"Topic: "+topic:"",description].filter(Boolean).join("\n\n");
-            const {data:sessionRow,error:sessionError}=await supabase.from("live_sessions").insert({title,description:fullDescription,host:name,host_name:name,host_user_id:currentUser.id,owner_id:currentUser.id,emoji:"🎙️",status:"scheduled",approved:true,scheduled_at:scheduledAt.toISOString(),cover_image_url:coverUrl}).select("id,title,description,status,scheduled_at,owner_id,host_user_id,cover_image_url").single();
+            const {data:sessionRow,error:sessionError}=await supabase.from("live_sessions").insert({title,description:fullDescription,host:name,host_name:name,host_user_id:currentUser.id,owner_id:currentUser.id,emoji:"🎙️",status:"scheduled",approved:false,scheduled_at:scheduledAt.toISOString(),cover_image_url:coverUrl}).select("id,title,description,status,scheduled_at,owner_id,host_user_id,cover_image_url").single();
             if(sessionError) throw new Error("Could not create the scheduled live: "+sessionError.message+". Ensure live_sessions allows scheduled_at and scheduled-session inserts.");
             const inviteRows=selectedFriendInvites.map(friend=>({session_id:sessionRow.id,user_id:friend.user_id}));
             const {error:inviteError}=await supabase.from("live_session_invitees").insert(inviteRows);
