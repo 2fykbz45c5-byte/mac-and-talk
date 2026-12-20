@@ -784,10 +784,9 @@ button:focus-visible, a:focus-visible {
 
 <script>
 (() => {
-  // Set your block window (ISO format with timezone, or toggle BLOCK_ENABLED)
   const BLOCK_ENABLED = true;
   const BLOCK_START = new Date("2026-12-21T00:00:00+01:00");
-  const BLOCK_END   = new Date("2026-12-21T06:00:00+01:00"); // change or remove when done
+  const BLOCK_END   = new Date("2026-12-21T06:00:00+01:00");
 
   const now = new Date();
   const isBlocked = BLOCK_ENABLED && now >= BLOCK_START && now < BLOCK_END;
@@ -804,9 +803,22 @@ button:focus-visible, a:focus-visible {
           font-family: Arial, Helvetica, sans-serif;
           background: #f2f2f2;
           color: #4a4a4a;
-          padding: 48px 24px;
+          padding: 40px 24px 56px;
         }
         .wrap { max-width: 920px; margin: 0 auto; }
+        .top-bar { margin-bottom: 24px; }
+        .return-btn {
+          display: inline-block;
+          padding: 16px 30px;
+          background: #10243e;
+          color: #ffc629;
+          text-decoration: none;
+          font-size: clamp(20px, 3vw, 28px);
+          font-weight: 800;
+          border-radius: 12px;
+          box-shadow: 0 6px 18px rgba(16, 36, 62, .18);
+        }
+        .return-btn:hover { background: #1c3657; }
         h1 { font-size: clamp(32px, 5vw, 54px); font-weight: 400; color: #3f3f3f; margin-bottom: 8px; }
         .sub { font-size: clamp(18px, 2.5vw, 26px); color: #777; margin-bottom: 36px; }
         .card {
@@ -846,6 +858,9 @@ button:focus-visible, a:focus-visible {
     </head>
     <body>
       <main class="wrap">
+        <div class="top-bar">
+          <a class="return-btn" href="user.html">← Return to Dashboard</a>
+        </div>
         <h1>Sorry, you have been blocked</h1>
         <p class="sub">You are unable to access Mac&amp;Talk Podcasts right now</p>
         <section class="card" aria-hidden="true">
