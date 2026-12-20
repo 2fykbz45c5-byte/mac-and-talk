@@ -1490,7 +1490,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   @media(max-width:600px) { .podcast-support-modal .help-panel { padding:17px; } .podcast-support-modal .approval-panel-head { flex-wrap:wrap; } }
 </style>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 
 <body data-creator-mode="solo">
@@ -1797,25 +1796,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                             <button class="studio-btn" id="publishAsLiveBtn" type="button" disabled>▶ Submit as Ended Live</button>
                           </div>
                         </div>
-                        </form>
-<section class="studio-card" id="transcriptWorkflow" aria-labelledby="transcriptWorkflowTitle" style="margin-top:16px;border:1px solid #dce4ef">
- <h3 id="transcriptWorkflowTitle">📝 Transcript & episode documents</h3>
- <p>Optional for every solo recording. You can publish audio without a transcript.</p>
- <label>Transcript option
-  <select id="transcriptMode"><option value="none">No transcript — audio only</option><option value="automatic">Automatic transcription</option><option value="manual">Write or paste my transcript</option></select>
- </label>
- <div id="manualTranscriptWrap" hidden style="margin-top:12px">
-  <label>Transcript editor<textarea id="manualTranscriptText" rows="9" placeholder="Type or paste the complete conversation here…"></textarea></label>
-  <small>For a solo episode, the speaker label is your host name. Review the text before submitting.</small>
- </div>
- <div id="automaticTranscriptInfo" hidden class="studio-status" style="margin-top:12px">Automatic transcription runs on the uploaded audio through your Supabase Edge Function. Review the result before submission.</div>
- <div id="transcriptReviewWrap" hidden style="margin-top:12px">
-  <label>Review and approve transcript<textarea id="transcriptReviewText" rows="12" placeholder="The transcript will appear here for your review."></textarea></label>
-  <label style="display:flex;align-items:center;gap:9px;margin-top:10px"><input type="checkbox" id="transcriptApproved" style="width:auto"> I reviewed and approve this transcript for submission.</label>
- </div>
- <p id="transcriptStatus" class="studio-status" role="status">Choose a transcript option after recording. No transcript is required.</p>
-</section>
-<div class="studio-status" id="recordStatus" role="status">Ready to record. Allow microphone access to begin. Submissions are reviewed by an admin, usually within 24–48 hours.</div><audio id="recordPreview" controls hidden style="width:100%;margin-top:12px"></audio>
+                        </form><div class="studio-status" id="recordStatus" role="status">Ready to record. Allow microphone access to begin. Submissions are reviewed by an admin, usually within 24–48 hours.</div><audio id="recordPreview" controls hidden style="width:100%;margin-top:12px"></audio>
                       </article>
                     </div>
 
@@ -3121,79 +3102,6 @@ async function loadMyLiveSessions() {
            $("podcastCoverPreviewWrap").hidden = true;
          });
 
-
-         // Optional transcript workflow. Transcript documents are generated only
-         // after the creator explicitly approves the final text.
-         const transcriptModeEl = $("transcriptMode");
-         const manualTranscriptWrap = $("manualTranscriptWrap");
-         const automaticTranscriptInfo = $("automaticTranscriptInfo");
-         const transcriptReviewWrap = $("transcriptReviewWrap");
-         let approvedTranscriptText = "";
-         function transcriptSpeakerText(text) {
-           const host = safeText($("podcastHosts")?.value) || currentUser?.user_metadata?.full_name || currentUser?.email?.split("@")[0] || "Host";
-           return text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
-             .map(line => line.match(/^speaker\s*1\s*:/i) ? line.replace(/^speaker\s*1\s*:/i, host + ":") : (line.includes(":") ? line : host + ": " + line)).join("\n");
-         }
-         transcriptModeEl?.addEventListener("change", () => {
-           const mode = transcriptModeEl.value;
-           manualTranscriptWrap.hidden = mode !== "manual";
-           automaticTranscriptInfo.hidden = mode !== "automatic";
-           transcriptReviewWrap.hidden = mode === "none";
-           $("transcriptApproved").checked = false;
-           $("transcriptReviewText").value = mode === "manual" ? $("manualTranscriptText").value : "";
-           $("transcriptStatus").textContent = mode === "none" ? "Audio-only publishing selected. No transcript files will be created." : "Review and approve the transcript before sending your episode for approval.";
-         });
-         $("manualTranscriptText")?.addEventListener("input", e => { $("transcriptReviewText").value = e.target.value; });
-         async function prepareApprovedTranscript(audioPath, title, topic, description, hostName) {
-           const mode = transcriptModeEl?.value || "none";
-           if (mode === "none") return {text:null,pdfPath:null,txtPath:null};
-           let transcript = "";
-           if (mode === "manual") transcript = safeText($("manualTranscriptText").value);
-           else {
-             setStudioStatus("transcriptStatus", "Transcribing your uploaded audio…");
-             const {data,error} = await supabase.functions.invoke("transcribe-podcast", {body:{audio_path:audioPath, bucket:"podcasts", recording_type:"solo", diarization:false, language:"auto"}});
-             if (error) throw new Error("Automatic transcription is not configured. Deploy the transcribe-podcast Edge Function with your speech-to-text provider, or choose Manual transcript / No transcript. " + error.message);
-             transcript = String(data?.transcript || data?.text || "").trim();
-             if (!transcript) throw new Error("The transcription service returned no transcript. Try again or choose Manual transcript / No transcript.");
-           }
-           transcript = safeText($("transcriptReviewText").value || transcript);
-           if (!transcript) throw new Error("Add or generate the transcript before continuing.");
-           if (!$("transcriptApproved").checked) throw new Error("Please review the transcript and tick the approval checkbox before submitting.");
-           const clean = transcriptSpeakerText(transcript);
-           const txt = `Mac&Talk — Our Voices, Better Ideas!\n\nTitle: ${title}\nTopic: ${topic || "Not specified"}\nDescription: ${description || "No description added."}\nHost: ${hostName}\n\nTRANSCRIPT\n\n${clean}\n`;
-           const base = `${currentUser.id}/transcripts/${crypto.randomUUID()}`;
-           const txtBlob = new Blob([txt], {type:"text/plain;charset=utf-8"});
-           const {error:txtError} = await supabase.storage.from("podcasts").upload(base+".txt",txtBlob,{contentType:"text/plain",upsert:false});
-           if (txtError) throw new Error("Transcript TXT upload failed: "+txtError.message);
-           let pdfPath = null;
-           if (window.jspdf?.jsPDF) {
-             const doc = new window.jspdf.jsPDF({unit:"pt",format:"a4"});
-             const left=46, right=549, width=503; let y=48;
-             doc.setFillColor(16,36,62); doc.rect(0,0,595,70,"F");
-             doc.setTextColor(255,198,41); doc.setFont("helvetica","bold"); doc.setFontSize(17); doc.text("MAC&TALK",left,35);
-             doc.setTextColor(255,255,255); doc.setFontSize(9); doc.text("OUR VOICES, BETTER IDEAS!",left,51);
-             y=98; doc.setTextColor(16,36,62); doc.setFont("helvetica","bold"); doc.setFontSize(18);
-             const titleLines=doc.splitTextToSize(title,width); doc.text(titleLines,left,y); y+=titleLines.length*22+10;
-             doc.setFontSize(10); doc.setFont("helvetica","normal"); doc.setTextColor(38,119,232);
-             doc.text("Topic: "+(topic||"Not specified"),left,y); y+=19;
-             doc.setTextColor(55,65,81); doc.text("Host: "+hostName,left,y); y+=17;
-             const descLines=doc.splitTextToSize("Description: "+(description||"No description added."),width);
-             doc.text(descLines,left,y); y+=descLines.length*13+18;
-             doc.setFont("helvetica","bold"); doc.setTextColor(16,36,62); doc.setFontSize(13); doc.text("FULL TRANSCRIPT",left,y); y+=20;
-             doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(35,42,52);
-             for (const line of clean.split("\n")) {
-               const lines=doc.splitTextToSize(line||" ",width);
-               for (const part of lines) { if(y>785){doc.addPage();y=55;} doc.text(part,left,y); y+=14; }
-               y+=5;
-             }
-             const pages=doc.getNumberOfPages(); for(let n=1;n<=pages;n++){doc.setPage(n);doc.setDrawColor(255,198,41);doc.line(left,805,right,805);doc.setFontSize(8);doc.setTextColor(90,100,115);doc.text("Mac&Talk • Learn together. Grow together.",left,820);doc.text(`${n} / ${pages}`,right,820,{align:"right"});}
-             const pdfBlob=doc.output("blob"); pdfPath=base+".pdf";
-             const {error:pdfError}=await supabase.storage.from("podcasts").upload(pdfPath,pdfBlob,{contentType:"application/pdf",upsert:false});
-             if(pdfError) throw new Error("Transcript PDF upload failed: "+pdfError.message);
-           } else { throw new Error("PDF generator did not load. Check the jsPDF CDN connection, then retry."); }
-           return {text:clean,pdfPath,txtPath:base+".txt"};
-         }
-
          async function publishPodcast(event) {
            event.preventDefault();
            if (!podcastBlob?.size) { setStudioStatus("recordStatus", "Record a podcast first.", true); return; }
@@ -3224,8 +3132,7 @@ async function loadMyLiveSessions() {
              const podcastTopic = safeText($("podcastTopic")?.value || "").trim();
              const podcastDescription = safeText($("podcastDescription").value).trim();
              const combinedDescription = [podcastTopic ? "Topic: " + podcastTopic : "", podcastDescription].filter(Boolean).join("\n\n");
-             const transcriptFiles = await prepareApprovedTranscript(path,title,podcastTopic,podcastDescription,hosts);
-             const episodeRow = {host_user_id:currentUser.id,host_name:hosts,title,description:combinedDescription,audio_path:path,published:false,approval_status:"pending",submitted_at:new Date().toISOString(),episode_type:asPrerecordedLive?"live_replay":"podcast",transcript_text:transcriptFiles.text,transcript_status:transcriptFiles.text?"creator_approved":"none",transcript_pdf_path:transcriptFiles.pdfPath,transcript_txt_path:transcriptFiles.txtPath};
+             const episodeRow = {host_user_id:currentUser.id,host_name:hosts,title,description:combinedDescription,audio_path:path,published:false,approval_status:"pending",submitted_at:new Date().toISOString(),episode_type:asPrerecordedLive?"live_replay":"podcast"};
              if (coverImageUrl) episodeRow.cover_image_url = coverImageUrl;
              const {error:insertError}=await supabase.from("podcast_episodes").insert(episodeRow);
              if (insertError) { await supabase.storage.from("podcasts").remove([path]); throw new Error("Podcast details could not be saved: "+insertError.message+". If the error mentions cover_image_url, add that column to podcast_episodes before retrying."); }
@@ -3235,7 +3142,7 @@ async function loadMyLiveSessions() {
                  .eq("id", activeSoloSessionId).eq("user_id", currentUser.id).eq("mode", "solo_recording");
                if (sessionStatusError) console.warn("Podcast submitted, but solo session status was not updated:", sessionStatusError);
              }
-             podcastBlob=null; podcastChunks=[]; $("recordPreview").hidden=true; $("podcastForm").reset(); if(transcriptModeEl){transcriptModeEl.value="none";transcriptModeEl.dispatchEvent(new Event("change"));} $("manualTranscriptText").value=""; $("transcriptReviewText").value=""; $("transcriptApproved").checked=false;
+             podcastBlob=null; podcastChunks=[]; $("recordPreview").hidden=true; $("podcastForm").reset();
              if (podcastCoverPreviewUrl) { URL.revokeObjectURL(podcastCoverPreviewUrl); podcastCoverPreviewUrl = null; }
              $("podcastCoverPreviewWrap").hidden = true;
              setStudioStatus("recordStatus", "Submitted successfully and saved as pending admin approval. Expected review time: 24–48 hours. It will not appear publicly unless approved.");
