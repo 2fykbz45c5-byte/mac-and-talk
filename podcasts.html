@@ -180,6 +180,69 @@ button:focus-visible, a:focus-visible {
 .signout:hover { background: #ffe2e2; }
 .signout:disabled { opacity: .6; cursor: wait; }
 
+/* Podcasts blocked-state notice */
+.podcasts-blocked-notice {
+  min-height: min(68vh, 620px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 42px 28px;
+  border: 1px solid #f0caca;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #fff, #fff7f7);
+  text-align: center;
+  box-shadow: 0 14px 38px rgba(180,35,24,.07);
+}
+.podcasts-blocked-notice .blocked-symbol {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  background: #fff0f0;
+  color: #b42318;
+  font-size: 42px;
+}
+.podcasts-blocked-notice .blocked-eyebrow {
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.podcasts-blocked-notice h2 {
+  color: #b42318;
+  font-size: clamp(30px, 5vw, 54px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -1.5px;
+}
+.podcasts-blocked-notice p {
+  max-width: 580px;
+  color: #758195;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.podcasts-blocked-notice .blocked-dashboard-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 58px;
+  margin-top: 10px;
+  padding: 16px 28px;
+  border-radius: 13px;
+  background: #ffc629;
+  color: #10243e;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgba(255,198,41,.24);
+}
+.podcasts-blocked-notice .blocked-dashboard-button:hover {
+  transform: translateY(-2px);
+}
+
 /* =========================
    MAIN LAYOUT
 ========================= */
@@ -918,7 +981,12 @@ button:focus-visible, a:focus-visible {
           </a>
         `;
         content.appendChild(blockedNotice);
+      } else {
+        console.error("Mac&Talk blocked notice could not find the main content area.");
       }
+
+      // Reveal the original page shell (sidebar and top bar) with the blocked notice.
+      document.documentElement.style.visibility = "visible";
       return;
     }
   } catch (error) {
