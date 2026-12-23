@@ -836,8 +836,11 @@ button:focus-visible, a:focus-visible {
             .symbol{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 24px;border-radius:22px;background:#fff5d7;font-size:34px}
             h1{font-family:Outfit,'DM Sans',sans-serif;font-size:clamp(27px,5vw,38px);line-height:1.15;margin-bottom:14px}
             p{color:#758195;font-size:15px;line-height:1.75}
+            .dashboard-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;margin-top:30px;padding:16px 22px;border:0;border-radius:14px;background:#ffc629;color:#10243e;text-decoration:none;font-family:inherit;font-size:16px;font-weight:800;box-shadow:0 8px 20px rgba(255,198,41,.22);transition:transform .18s ease,box-shadow .18s ease}
+            .dashboard-btn:hover{transform:translateY(-2px);box-shadow:0 12px 25px rgba(255,198,41,.3)}
+            .dashboard-btn:focus-visible{outline:3px solid #1c3657;outline-offset:4px}
             .line{width:48px;height:4px;margin:28px auto 0;border-radius:9px;background:#ffc629}
-            @media(max-width:480px){.panel{padding:38px 22px}}
+            @media(max-width:480px){.panel{padding:38px 22px}.dashboard-btn{font-size:15px}}
           </style>
         </head>
         <body>
@@ -845,7 +848,11 @@ button:focus-visible, a:focus-visible {
             <div class="brand"><span class="mark">M&T</span> Mac&Talk</div>
             <div class="symbol">🎧</div>
             <h1>Podcasts are temporarily unavailable</h1>
-            <p>We're taking a short break to make things better. Please check back soon.</p>
+            <p>This page is currently blocked by the Mac&Talk administration. Please check back later.</p>
+            <a class="dashboard-btn" href="user.html">
+              <span aria-hidden="true">🏠</span>
+              <span>Go to My Dashboard</span>
+            </a>
             <div class="line"></div>
           </main>
         </body>
