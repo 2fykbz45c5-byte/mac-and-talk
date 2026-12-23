@@ -815,8 +815,9 @@ button:focus-visible, a:focus-visible {
     const isBlocked = rows.length > 0 && rows[0].is_blocked === true;
 
     if (isBlocked) {
+      window.__MAC_TALK_PODCASTS_BLOCKED = true;
       document.documentElement.style.visibility = "visible";
-      document.documentElement.innerHTML = `
+      document.body.innerHTML = `
         <!DOCTYPE html>
         <html lang="en">
         <head>
@@ -857,7 +858,6 @@ button:focus-visible, a:focus-visible {
           </main>
         </body>
         </html>`;
-      window.stop();
       return;
     }
   } catch (error) {
@@ -1028,6 +1028,9 @@ button:focus-visible, a:focus-visible {
 <script type="module">
 import { createClient } from
   "https://esm.sh/@supabase/supabase-js@2";
+
+// Do not run the Podcasts authentication/startup flow on the blocked screen.
+if (!window.__MAC_TALK_PODCASTS_BLOCKED) {
 
 /* Keep the same Supabase project configuration. */
 const SUPABASE_URL =
@@ -1591,6 +1594,7 @@ window.addEventListener("pagehide", () => {
 });
 
 initializePage();
+}
 </script>
 
 </body>
