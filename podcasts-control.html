@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10243e">
+<title>Podcasts Page Control | Mac&amp;Talk</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#10243e;--navy2:#1c3657;--yellow:#ffc629;--bg:#f4f6fa;--muted:#758195;--border:#e5e9f0;--green:#18865a;--red:#b42318}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:var(--bg);color:var(--navy);font-family:Arial,Helvetica,sans-serif;display:grid;place-items:center;padding:24px}
+.card{width:min(100%,460px);background:#fff;border:1px solid var(--border);border-radius:20px;padding:30px;box-shadow:0 18px 55px rgba(16,36,62,.08)}
+.brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:800;margin-bottom:27px}
+.logo{display:grid;place-items:center;width:43px;height:43px;border-radius:12px;background:var(--yellow);font-size:14px}
+h1{font-size:23px;margin-bottom:7px}
+.sub{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:23px}
+label{display:block;font-size:12px;font-weight:700;margin:14px 0 7px}
+input{width:100%;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:9px;outline:none}
+input:focus{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(28,54,87,.08)}
+button{width:100%;border:0;border-radius:10px;padding:13px 15px;font-weight:800;cursor:pointer;margin-top:14px}
+.primary{background:var(--navy);color:#fff}
+.block{background:#fff0f0;color:var(--red);border:1px solid #f3d0d0}
+.unblock{background:#eaf7f0;color:var(--green);border:1px solid #c8ead8}
+button:disabled{opacity:.55;cursor:wait}
+.status{display:flex;align-items:center;gap:10px;padding:14px;border-radius:12px;background:#f4f6fa;margin:18px 0 6px;font-size:13px;font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;background:#9aa4b2}
+.dot.green{background:var(--green);box-shadow:0 0 0 4px rgba(24,134,90,.1)}
+.dot.red{background:var(--red);box-shadow:0 0 0 4px rgba(180,35,24,.1)}
+.message{min-height:20px;margin-top:14px;font-size:12px;line-height:1.5;color:var(--muted)}
+.hidden{display:none!important}
+.small{font-size:11px;color:var(--muted);margin-top:18px;line-height:1.6}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand"><span class="logo">M&amp;T</span> Mac&amp;Talk</div>
+
+  <section id="loginSection">
+    <h1>Podcasts page control</h1>
+    <p class="sub">Sign in with your Mac&amp;Talk administrator account to control whether the Podcasts page is available.</p>
+    <form id="loginForm">
+      <label for="email">Administrator email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit" id="loginButton">Sign in</button>
+    </form>
+  </section>
+
+  <section id="controlSection" class="hidden">
+    <h1>Podcasts page control</h1>
+    <p class="sub">This switch controls the public Podcasts page. Changes take effect on the next page load or refresh.</p>
+    <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Checking status…</span></div>
+    <button id="blockButton" class="block" type="button">Block Podcasts page</button>
+    <button id="unblockButton" class="unblock" type="button">Make page work normally</button>
+    <button id="logoutButton" class="primary" type="button">Sign out</button>
+  </section>
+  <p class="message" id="message" role="status"></p>
+  <p class="small">Only accounts with the <b>admin</b> role can use this control page.</p>
+</main>
+
+<script>
+(() => {
+  const SUPABASE_URL = "https://gprdmwjqgyrvqrgjkycc.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
+  const { createClient } = window.supabase;
+  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  const $ = id => document.getElementById(id);
+  const message = (text, isError=false) => {
+    $("message").textContent = text;
+    $("message").style.color = isError ? "#b42318" : "#758195";
+  };
+
+  async function verifyAdmin(user) {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data || String(data.role).toLowerCase() !== "admin") {
+      throw new Error("Access denied. This account does not have the admin role.");
+    }
+  }
+
+  async function showControl(user) {
+    await verifyAdmin(user);
+    $("loginSection").classList.add("hidden");
+    $("controlSection").classList.remove("hidden");
+    await refreshStatus();
+  }
+
+  async function refreshStatus() {
+    message("Loading page status…");
+    const { data, error } = await supabase
+      .from("site_controls")
+      .select("is_blocked")
+      .eq("key", "podcasts")
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Control row not found. Run the SQL setup first.");
+    const blocked = data.is_blocked === true;
+    $("statusDot").className = "dot " + (blocked ? "red" : "green");
+    $("statusText").textContent = blocked ? "BLOCKED — visitors see the maintenance page" : "WORKING NORMALLY — visitors can open Podcasts";
+    $("blockButton").disabled = blocked;
+    $("unblockButton").disabled = !blocked;
+    message("Status is up to date.");
+  }
+
+  async function setBlocked(blocked) {
+    $("blockButton").disabled = true;
+    $("unblockButton").disabled = true;
+    message("Saving change…");
+    try {
+      const { error } = await supabase
+        .from("site_controls")
+        .update({ is_blocked: blocked, updated_at: new Date().toISOString() })
+        .eq("key", "podcasts");
+      if (error) throw error;
+      await refreshStatus();
+      message(blocked ? "Podcasts page is now blocked." : "Podcasts page is now working normally.");
+    } catch (error) {
+      message(error.message || "Could not save the change.", true);
+      await refreshStatus().catch(() => {});
+    }
+  }
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("loginButton").disabled = true;
+    message("Signing in…");
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: $("email").value.trim(),
+        password: $("password").value
+      });
+      if (error) throw error;
+      await showControl(data.user);
+    } catch (error) {
+      await supabase.auth.signOut().catch(() => {});
+      message(error.message || "Sign-in failed.", true);
+    } finally {
+      $("loginButton").disabled = false;
+    }
+  });
+
+  $("blockButton").addEventListener("click", () => setBlocked(true));
+  $("unblockButton").addEventListener("click", () => setBlocked(false));
+  $("logoutButton").addEventListener("click", async () => {
+    await supabase.auth.signOut();
+    $("controlSection").classList.add("hidden");
+    $("loginSection").classList.remove("hidden");
+    $("password").value = "";
+    message("Signed out.");
+  });
+
+  supabase.auth.getSession().then(async ({data, error}) => {
+    if (error) return message(error.message, true);
+    if (data.session) {
+      try { await showControl(data.session.user); }
+      catch (error) {
+        await supabase.auth.signOut().catch(() => {});
+        message(error.message || "Access denied.", true);
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
