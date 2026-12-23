@@ -180,119 +180,58 @@ button:focus-visible, a:focus-visible {
 .signout:hover { background: #ffe2e2; }
 .signout:disabled { opacity: .6; cursor: wait; }
 
-/* Modern Podcasts maintenance state */
+/* Simple Mac&Talk maintenance state */
 .podcasts-blocked-notice {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: min(590px, calc(100vh - 150px));
+  min-height: min(560px, calc(100vh - 150px));
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0;
-  padding: clamp(30px, 6vw, 72px) clamp(20px, 5vw, 64px);
-  border: 1px solid rgba(255,198,41,.34);
-  border-radius: 26px;
-  background: linear-gradient(135deg, #ffffff 0%, #f8faff 58%, #fffaf0 100%);
-  box-shadow: 0 22px 60px rgba(16,36,62,.08);
+  padding: 48px 24px;
+  background: #fff;
   text-align: center;
 }
-.podcasts-blocked-notice::before,
-.podcasts-blocked-notice::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.podcasts-blocked-notice::before {
-  width: 300px; height: 300px; top: -190px; right: -110px;
-  background: rgba(255,198,41,.13);
-}
-.podcasts-blocked-notice::after {
-  width: 260px; height: 260px; bottom: -190px; left: -100px;
-  background: rgba(28,54,87,.07);
-}
-.blocked-symbol {
-  display: grid;
-  place-items: center;
-  width: 82px;
-  height: 82px;
-  margin-bottom: 25px;
-  border: 1px solid rgba(255,198,41,.5);
-  border-radius: 25px;
-  background: linear-gradient(145deg, #fff7d8, #ffedaa);
-  color: #10243e;
-  font-size: 20px;
-  font-weight: 900;
-  letter-spacing: -1px;
-  box-shadow: 0 12px 28px rgba(255,198,41,.18);
-}
-.blocked-eyebrow {
-  margin-bottom: 14px;
-  color: #9a6a00;
-  font-size: 11px;
-  font-weight: 850;
-  letter-spacing: 2.4px;
-  text-transform: uppercase;
+.blocked-illustration {
+  width: min(230px, 58vw);
+  height: auto;
+  margin-bottom: 26px;
 }
 .podcasts-blocked-notice h2 {
-  max-width: 850px;
+  max-width: 650px;
   color: #10243e;
-  font-size: clamp(30px, 5vw, 56px);
-  font-weight: 900;
-  letter-spacing: -1.8px;
-  line-height: 1.08;
+  font-size: clamp(27px, 4vw, 38px);
+  font-weight: 850;
+  letter-spacing: -1.1px;
+  line-height: 1.15;
 }
 .podcasts-blocked-notice .blocked-lead {
-  max-width: 680px;
-  margin-top: 20px;
-  color: #344761;
-  font-size: clamp(16px, 2vw, 19px);
-  font-weight: 650;
+  max-width: 520px;
+  margin-top: 14px;
+  color: #58677a;
+  font-size: clamp(15px, 2vw, 17px);
   line-height: 1.65;
 }
-.podcasts-blocked-notice .blocked-description {
-  max-width: 700px;
-  margin-top: 14px;
-  color: #68778c;
-  font-size: 14px;
-  line-height: 1.85;
-}
-.blocked-progress {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 29px;
-  padding: 11px 16px;
-  border: 1px solid #e6ebf2;
-  border-radius: 999px;
-  background: rgba(255,255,255,.82);
-  color: #52647b;
-  font-size: 12px;
-  font-weight: 750;
-}
-.blocked-progress-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: #e4a900;
-  box-shadow: 0 0 0 4px rgba(255,198,41,.18);
+.blocked-brand-line {
+  width: 42px;
+  height: 4px;
+  margin: 23px 0 14px;
+  border-radius: 5px;
+  background: #ffc629;
 }
 .blocked-thanks {
-  margin-top: 25px;
-  color: #10243e;
+  color: #718096;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 650;
 }
 @media (max-width: 600px) {
-  .podcasts-blocked-notice { min-height: 480px; padding: 38px 20px; border-radius: 19px; }
-  .podcasts-blocked-notice h2 { letter-spacing: -1px; }
-  .blocked-symbol { width: 70px; height: 70px; border-radius: 21px; font-size: 32px; }
+  .podcasts-blocked-notice { min-height: 460px; padding: 34px 20px; }
+  .blocked-illustration { width: min(190px, 55vw); margin-bottom: 22px; }
 }
 
 /* =========================
    MAIN LAYOUT
 ========================= */
+
 
 .main {
   width: calc(100% - 260px);
@@ -945,13 +884,24 @@ button:focus-visible, a:focus-visible {
         blockedNotice.className = "podcasts-blocked-notice";
         blockedNotice.setAttribute("role", "status");
         blockedNotice.innerHTML = `
-          <div class="blocked-symbol" aria-label="Mac&Talk logo">M&amp;T</div>
-          <div class="blocked-eyebrow">MAC&amp;TALK · PODCASTS</div>
-          <h2>We’re building something better.</h2>
-          <p class="blocked-lead">The Podcasts page is currently under maintenance while we improve your experience.</p>
-          
-          <div class="blocked-progress"><span class="blocked-progress-dot" aria-hidden="true"></span><span>Design improvements in progress</span></div>
-          <p class="blocked-thanks">Thank you for your patience and understanding.<br>The Mac&amp;Talk Team</p>
+          <svg class="blocked-illustration" viewBox="0 0 240 190" role="img" aria-label="Mac&Talk microphone and headphones illustration">
+            <circle cx="120" cy="92" r="76" fill="#fff7dc"/>
+            <path d="M55 91a65 65 0 0 1 130 0" fill="none" stroke="#10243e" stroke-width="12" stroke-linecap="round"/>
+            <rect x="46" y="82" width="29" height="58" rx="12" fill="#1c3657"/>
+            <rect x="165" y="82" width="29" height="58" rx="12" fill="#1c3657"/>
+            <rect x="54" y="91" width="13" height="39" rx="6" fill="#ffc629"/>
+            <rect x="173" y="91" width="13" height="39" rx="6" fill="#ffc629"/>
+            <rect x="101" y="48" width="38" height="82" rx="19" fill="#ffc629" stroke="#10243e" stroke-width="6"/>
+            <path d="M120 130v20m-22 0h44" fill="none" stroke="#10243e" stroke-width="7" stroke-linecap="round"/>
+            <path d="M92 70v24m14-34v44m28-44v44m14-34v24" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+            <path d="M32 157h176" stroke="#d9e0e9" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="194" cy="35" r="7" fill="#ffc629"/>
+            <path d="M38 43l7 7m-7 0 7-7" stroke="#1c3657" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <h2>Mac&amp;Talk is getting an upgrade.</h2>
+          <p class="blocked-lead">We’re making a few improvements to the Podcasts page. We’ll be back soon!</p>
+          <span class="blocked-brand-line" aria-hidden="true"></span>
+          <p class="blocked-thanks">Thank you for your patience · The Mac&amp;Talk Team</p>
         `;
         content.appendChild(blockedNotice);
       } else {
