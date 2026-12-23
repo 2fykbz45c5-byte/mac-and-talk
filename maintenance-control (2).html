@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mac&Talk · Page Maintenance Control</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<style>
+:root{--navy:#10243e;--navy2:#1c3657;--yellow:#ffc629;--bg:#f4f6fa;--muted:#68778b;--border:#e3e8ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Arial,sans-serif;color:var(--navy)}
+header{background:var(--navy);color:white;padding:20px clamp(18px,5vw,54px);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-weight:900;letter-spacing:-.5px;display:flex;align-items:center}.brand-mark{display:inline-grid;place-items:center;background:var(--yellow);color:var(--navy);width:40px;height:40px;border-radius:11px;margin-right:11px;font-weight:950}
+main{max-width:1040px;margin:38px auto;padding:0 18px}.intro h1{margin:0 0 8px;font-size:clamp(25px,4vw,32px)}.intro p{margin:0;color:var(--muted);line-height:1.6}
+.panel{background:white;border:1px solid var(--border);border-radius:18px;padding:clamp(18px,3vw,26px);margin-top:24px;box-shadow:0 8px 28px #10243e0a}
+.panel h2{margin:0 0 20px;font-size:20px}
+label{display:block;font-size:13px;font-weight:750;margin:0 0 8px;color:#40516a}
+input,select,textarea{width:100%;border:1px solid #d8e0ea;border-radius:10px;padding:13px;font:inherit;color:var(--navy);background:white;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#e5ad08;box-shadow:0 0 0 3px #ffc62933}
+textarea{min-height:105px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+button{border:0;border-radius:10px;padding:12px 18px;background:var(--navy);color:white;font-weight:750;cursor:pointer;min-height:44px}
+button:disabled{opacity:.6;cursor:wait}button.yellow{background:var(--yellow);color:var(--navy)}button.light{background:#edf1f6;color:var(--navy)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.status{margin:14px 0 0;font-size:14px;line-height:1.5;color:#52647a;white-space:pre-wrap}
+.status.error{color:#b42318}.status.success{color:#247348}
+.page-list{display:grid;gap:10px;margin-top:15px}.page-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #e6ebf1;border-radius:12px}
+.page-row strong{display:block}.muted{font-size:12px;color:#78869a;margin-top:4px}
+.pill{font-size:12px;font-weight:800;padding:7px 11px;border-radius:99px;background:#eaf6ee;color:#247348;white-space:nowrap}.pill.off{background:#fff3d1;color:#946600}
+.top-actions{display:flex;align-items:center;gap:12px}.user-email{font-size:12px;color:#dbe4ef}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.page-row{align-items:flex-start;flex-direction:column}header{align-items:flex-start}.user-email{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="brand-mark">M&amp;T</span>Mac&amp;Talk Control Center</div>
+  <div class="top-actions"><span class="user-email" id="signedInAs"></span><button class="light" id="logoutBtn" type="button" hidden>Sign out</button></div>
+</header>
+<main>
+  <section class="intro">
+    <h1>Page maintenance controls</h1>
+    <p>Choose any website page, switch maintenance on or off, and customize the message visitors will see.</p>
+  </section>
+
+  <section class="panel" id="loginPanel">
+    <h2>Administrator sign in</h2>
+    <form id="loginForm">
+      <div class="grid">
+        <div><label for="email">Administrator email</label><input id="email" name="email" type="email" autocomplete="username" required placeholder="admin@example.com"></div>
+        <div><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password"></div>
+      </div>
+      <div class="actions"><button id="loginBtn" type="submit">Sign in</button></div>
+    </form>
+    <p class="status" id="loginStatus" role="status" aria-live="polite">Sign in using the email and password of your Mac&amp;Talk administrator account.</p>
+  </section>
+
+  <section class="panel" id="controlPanel" hidden>
+    <h2>Manage website pages</h2>
+    <div class="grid">
+      <div><label for="pageSelect">Select page</label><select id="pageSelect"></select></div>
+      <div><label for="blocked">Page status</label><select id="blocked"><option value="false">Available to visitors</option><option value="true">Under maintenance (blocked)</option></select></div>
+    </div>
+    <div style="margin-top:17px"><label for="message">Maintenance message</label><textarea id="message" maxlength="500" placeholder="Write the message visitors will see"></textarea></div>
+    <div class="actions"><button class="yellow" id="saveBtn" type="button">Save page settings</button><button class="light" id="refreshBtn" type="button">Refresh pages</button></div>
+    <p class="status" id="saveStatus" role="status" aria-live="polite"></p>
+    <h2 style="margin:30px 0 8px">All website pages</h2>
+    <p class="muted">Current maintenance status for each page configured in Supabase.</p>
+    <div class="page-list" id="pageList"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const SUPABASE_URL = "https://gprdmwjqgyrvqrgjkycc.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
+  const $ = (id) => document.getElementById(id);
+
+  let db = null;
+  let pageSettings = [];
+
+  function showStatus(element, message, kind = "") {
+    element.textContent = message;
+    element.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    })[ch]);
+  }
+
+  function friendlyError(error) {
+    const message = error?.message || String(error || "Unknown error");
+    if (/invalid login credentials/i.test(message)) return "The email or password is incorrect. Please check your administrator login details.";
+    if (/failed to fetch|networkerror|load failed/i.test(message)) return "Could not connect to Supabase. Check your internet connection, Supabase project URL, and allowed site settings.";
+    return message;
+  }
+
+  async function waitForSupabase() {
+    // The CDN script is deferred; wait briefly for its global library to become available.
+    for (let attempt = 0; attempt < 60; attempt++) {
+      if (window.supabase?.createClient) return;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    throw new Error("The Supabase JavaScript library did not load. Check whether the CDN is blocked, then reload this page.");
+  }
+
+  async function loadPages() {
+    showStatus($("saveStatus"), "Loading page settings…");
+    const { data, error } = await db
+      .from("site_page_controls")
+      .select("page_key,page_name,is_blocked,message")
+      .order("page_name", { ascending: true });
+
+    if (error) throw error;
+
+    pageSettings = data || [];
+    if (!pageSettings.length) {
+      $("pageSelect").innerHTML = "";
+      $("pageList").innerHTML = '<p class="muted">No pages have been added to site_page_controls yet. Run the SQL setup script first.</p>';
+      showStatus($("saveStatus"), "No pages are configured yet.", "error");
+      return;
+    }
+
+    $("pageSelect").innerHTML = pageSettings.map(page =>
+      `<option value="${escapeHtml(page.page_key)}">${escapeHtml(page.page_name)}</option>`
+    ).join("");
+
+    renderPageList();
+    loadSelectedPage();
+    showStatus($("saveStatus"), "Page settings loaded.", "success");
+  }
+
+  function loadSelectedPage() {
+    const page = pageSettings.find(item => item.page_key === $("pageSelect").value);
+    if (!page) return;
+    $("blocked").value = String(Boolean(page.is_blocked));
+    $("message").value = page.message || "We’re making a few improvements. We’ll be back soon!";
+  }
+
+  function renderPageList() {
+    $("pageList").innerHTML = pageSettings.map(page => `
+      <div class="page-row">
+        <div>
+          <strong>${escapeHtml(page.page_name)}</strong>
+          <div class="muted">${escapeHtml(page.page_key)}</div>
+        </div>
+        <span class="pill ${page.is_blocked ? "off" : ""}">
+          ${page.is_blocked ? "Under maintenance" : "Available"}
+        </span>
+      </div>
+    `).join("");
+  }
+
+  async function verifyAdminAndOpen(session) {
+    // This project uses profiles.id as the auth user's UUID.
+    const { data: profile, error } = await db
+      .from("profiles")
+      .select("role")
+      .eq("id", session.user.id)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("You signed in, but the administrator role could not be checked in public.profiles. " + friendlyError(error));
+    }
+    if (!profile || String(profile.role).toLowerCase() !== "admin") {
+      throw new Error("This account is not marked as an admin in public.profiles. Sign in with an account whose role is admin.");
+    }
+
+    $("loginPanel").hidden = true;
+    $("controlPanel").hidden = false;
+    $("logoutBtn").hidden = false;
+    $("signedInAs").textContent = session.user.email || "";
+    await loadPages();
+  }
+
+  async function handleLogin(event) {
+    event.preventDefault();
+    const button = $("loginBtn");
+    const email = $("email").value.trim();
+    const password = $("password").value;
+
+    if (!email || !password) {
+      showStatus($("loginStatus"), "Enter both your administrator email and password.", "error");
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Signing in…";
+    showStatus($("loginStatus"), "Connecting to Mac&Talk…");
+
+    try {
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (!data.session) throw new Error("Supabase did not return a login session. Please try again.");
+
+      await verifyAdminAndOpen(data.session);
+    } catch (error) {
+      showStatus($("loginStatus"), friendlyError(error), "error");
+      // Do not leave a non-admin session active on this control page.
+      try { await db.auth.signOut(); } catch (_) {}
+    } finally {
+      button.disabled = false;
+      button.textContent = "Sign in";
+    }
+  }
+
+  async function saveSettings() {
+    const pageKey = $("pageSelect").value;
+    if (!pageKey) {
+      showStatus($("saveStatus"), "Select a page first.", "error");
+      return;
+    }
+
+    const button = $("saveBtn");
+    button.disabled = true;
+    showStatus($("saveStatus"), "Saving settings…");
+
+    try {
+      const { error } = await db
+        .from("site_page_controls")
+        .update({
+          is_blocked: $("blocked").value === "true",
+          message: $("message").value.trim() || "We’re making a few improvements. We’ll be back soon!",
+          updated_at: new Date().toISOString()
+        })
+        .eq("page_key", pageKey);
+
+      if (error) throw error;
+      await loadPages();
+      $("pageSelect").value = pageKey;
+      loadSelectedPage();
+      showStatus($("saveStatus"), "Saved successfully. The selected page will use these settings when visitors reload it.", "success");
+    } catch (error) {
+      showStatus($("saveStatus"), friendlyError(error), "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function start() {
+    try {
+      await waitForSupabase();
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+
+      $("loginForm").addEventListener("submit", handleLogin);
+      $("pageSelect").addEventListener("change", loadSelectedPage);
+      $("saveBtn").addEventListener("click", saveSettings);
+      $("refreshBtn").addEventListener("click", () => {
+        loadPages().catch(error => showStatus($("saveStatus"), friendlyError(error), "error"));
+      });
+      $("logoutBtn").addEventListener("click", async () => {
+        $("logoutBtn").disabled = true;
+        const { error } = await db.auth.signOut();
+        if (error) showStatus($("saveStatus"), friendlyError(error), "error");
+        location.reload();
+      });
+
+      const { data: { session }, error } = await db.auth.getSession();
+      if (error) throw error;
+      if (session) {
+        try {
+          await verifyAdminAndOpen(session);
+        } catch (error) {
+          showStatus($("loginStatus"), friendlyError(error), "error");
+          await db.auth.signOut();
+        }
+      }
+    } catch (error) {
+      showStatus($("loginStatus"), friendlyError(error), "error");
+      $("loginBtn").disabled = true;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+</body>
+</html>
