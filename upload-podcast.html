@@ -1796,6 +1796,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                             <label for="savedPodcastAudio">Choose an audio file or video <span style="color:#b42318">*</span></label>
                             <input id="savedPodcastAudio" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.aac,.mp4,.mov,.webm,.mkv,.avi">
                             <small>Audio: MP3, M4A, WAV, OGG, AAC. Video: MP4, MOV, WebM and other browser-supported video formats. Only sound from the video is used.</small>
+                            <div style="height:1px;background:var(--border);margin:5px 0"></div>
+                            <label for="podcastMediaUrl">Or paste a media link</label>
+                            <input id="podcastMediaUrl" type="url" inputmode="url" placeholder="https://example.com/audio.mp3 or video.mp4">
+                            <button class="studio-btn" id="loadPodcastMediaUrl" type="button">Use media link</button>
+                            <small>Direct public audio/video file links can be loaded here. YouTube, TikTok and Instagram share-page links need a server-side media extraction service; browsers cannot reliably turn those protected pages into downloadable audio.</small>
                             <div id="videoAudioProgress" class="saved-audio-file" hidden role="status">Preparing audio from video…</div>
                             <div class="saved-audio-file" id="savedPodcastFileInfo" hidden></div>
                           </div>
@@ -3427,9 +3432,63 @@ async function loadMacTalkMemberId(user) {
           }
         }
 
+        $("loadPodcastMediaUrl")?.addEventListener("click", async () => {
+          const field = $("podcastMediaUrl");
+          const raw = safeText(field?.value);
+          if (!raw) { setStudioStatus("recordStatus", "Paste a public audio or video file URL first.", true); return; }
+          let url;
+          try { url = new URL(raw); } catch (_) {
+            setStudioStatus("recordStatus", "Enter a valid full URL beginning with https://", true); return;
+          }
+          if (!["http:", "https:"].includes(url.protocol)) {
+            setStudioStatus("recordStatus", "Only public HTTP or HTTPS media links are supported.", true); return;
+          }
+          const host = url.hostname.toLowerCase().replace(/^www\./, "");
+          const socialHosts = ["youtube.com","youtu.be","m.youtube.com","tiktok.com","vm.tiktok.com","instagram.com"];
+          if (socialHosts.some(domain => host === domain || host.endsWith("." + domain))) {
+            setStudioStatus("recordStatus", "This is a social-media page link, not a direct media file. YouTube, TikTok and Instagram do not expose downloadable audio to this browser page. To support these links, connect a server-side media extraction service (with permission to use the content). For now, paste a direct .mp3/.m4a/.wav/.mp4/.webm URL or upload the file.", true);
+            return;
+          }
+          const button = $("loadPodcastMediaUrl");
+          button.disabled = true; button.textContent = "Loading media…";
+          videoAudioConversionBusy = true;
+          $("publishPodcastBtn").disabled = true;
+          try {
+            const response = await fetch(url.href);
+            if (!response.ok) throw new Error("The media server returned HTTP " + response.status + ".");
+            const blob = await response.blob();
+            if (!blob.size) throw new Error("The media link returned an empty file.");
+            const type = (blob.type || response.headers.get("content-type") || "").split(";")[0].toLowerCase();
+            const pathname = decodeURIComponent(url.pathname);
+            const ext = (pathname.match(/\.([a-z0-9]{2,5})$/i) || [,""])[1].toLowerCase();
+            const audioLike = type.startsWith("audio/") || ["mp3","m4a","wav","ogg","aac","flac"].includes(ext);
+            const videoLike = type.startsWith("video/") || ["mp4","mov","m4v","webm","mkv","avi"].includes(ext);
+            if (!audioLike && !videoLike) throw new Error("The URL did not return a recognized audio or video file. Use a direct file URL, not a webpage.");
+            if (savedPodcastAudioUrl) URL.revokeObjectURL(savedPodcastAudioUrl);
+            podcastBlob = blob;
+            const fallbackExt = audioLike ? "mp3" : "mp4";
+            savedPodcastUploadName = "linked-media." + (ext || fallbackExt);
+            savedPodcastAudioUrl = URL.createObjectURL(blob);
+            $("recordPreview").src = savedPodcastAudioUrl;
+            $("recordPreview").hidden = false;
+            $("savedPodcastFileInfo").textContent = "Loaded from link · " + (blob.size / 1048576).toFixed(2) + " MB · " + (type || "media file");
+            $("savedPodcastFileInfo").hidden = false;
+            $("savedPodcastAudio").value = "";
+            setStudioStatus("recordStatus", "Media loaded. Preview the sound, then upload it for admin approval.");
+          } catch (error) {
+            console.error("Podcast media URL error:", error);
+            setStudioStatus("recordStatus", "Could not load this link: " + (error.message || "unknown error") + " The host may block browser access (CORS), or the URL may be a webpage rather than a direct media file.", true);
+          } finally {
+            videoAudioConversionBusy = false;
+            $("publishPodcastBtn").disabled = !podcastBlob?.size;
+            button.disabled = false; button.textContent = "Use media link";
+          }
+        });
+
         $("savedPodcastAudio")?.addEventListener("change", async () => {
           const input = $("savedPodcastAudio");
           const file = $("savedPodcastAudio").files?.[0];
+          if (file && $("podcastMediaUrl")) $("podcastMediaUrl").value = "";
           if (savedPodcastAudioUrl) URL.revokeObjectURL(savedPodcastAudioUrl);
           savedPodcastAudioUrl = null; podcastBlob = null; savedPodcastUploadName = "";
           $("savedPodcastFileInfo").hidden = true; $("recordPreview").hidden = true;
