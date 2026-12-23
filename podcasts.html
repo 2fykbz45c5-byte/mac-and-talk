@@ -784,513 +784,80 @@ button:focus-visible, a:focus-visible {
 
 
 <script>
-(() => {
-  const BLOCK_ENABLED = true;
-  const BLOCK_START = new Date("2026-12-21T00:00:00+01:00");
-  const BLOCK_END   = new Date("2026-12-21T06:00:00+01:00");
+(async () => {
+  /*
+    Mac&Talk remote page switch.
+    The controller page changes the single row in public.site_controls.
+    If the database cannot be reached, the normal page is allowed to load.
+  */
+  const SUPABASE_URL = "https://gprdmwjqgyrvqrgjkycc.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable_uBlQa2v-VS9OYVRk3FEE4A_CwmVPVH4";
 
-  const now = new Date();
-  const isBlocked =
-    BLOCK_ENABLED &&
-    now >= BLOCK_START &&
-    now < BLOCK_END;
+  // Prevent the normal page from briefly appearing while the switch is checked.
+  document.documentElement.style.visibility = "hidden";
 
-  if (!isBlocked) return;
-
-  document.documentElement.innerHTML = `
-  <!DOCTYPE html>
-  <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#10243e">
-    <title>Podcasts | Mac&Talk</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <style>
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/site_controls?key=eq.podcasts&select=is_blocked&limit=1`,
+      {
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+        },
+        cache: "no-store"
       }
-
-      body {
-        min-height: 100vh;
-        font-family: 'DM Sans', sans-serif;
-        background: #f5f7fb;
-        color: #10243e;
-        overflow-x: hidden;
-      }
-
-      .page {
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        position: relative;
-        overflow: hidden;
-      }
-
-      .ambient {
-        position: absolute;
-        width: 430px;
-        height: 430px;
-        border-radius: 50%;
-        filter: blur(100px);
-        opacity: .12;
-        pointer-events: none;
-      }
-
-      .ambient.one {
-        background: #2677e8;
-        top: -180px;
-        right: -100px;
-      }
-
-      .ambient.two {
-        background: #ffc629;
-        bottom: -230px;
-        left: -130px;
-      }
-
-      header {
-        width: 100%;
-        max-width: 1150px;
-        margin: auto;
-        padding: 30px 28px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        position: relative;
-        z-index: 2;
-      }
-
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 11px;
-        font-family: 'Outfit', sans-serif;
-        font-size: 25px;
-        font-weight: 800;
-        letter-spacing: -1px;
-      }
-
-      .brand-icon {
-        width: 43px;
-        height: 43px;
-        background: #10243e;
-        color: #ffc629;
-        display: grid;
-        place-items: center;
-        border-radius: 13px;
-        font-size: 21px;
-      }
-
-      .status {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 10px 16px;
-        background: white;
-        border: 1px solid #e5eaf2;
-        border-radius: 30px;
-        color: #64748b;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: .5px;
-        text-transform: uppercase;
-      }
-
-      .status-dot {
-        width: 8px;
-        height: 8px;
-        background: #f0b429;
-        border-radius: 50%;
-        box-shadow: 0 0 0 4px #fff5d9;
-      }
-
-      main {
-        width: 100%;
-        max-width: 900px;
-        margin: auto;
-        padding: 55px 25px 75px;
-        position: relative;
-        z-index: 1;
-        text-align: center;
-      }
-
-      .illustration {
-        width: 125px;
-        height: 125px;
-        background: #10243e;
-        border-radius: 36px;
-        display: grid;
-        place-items: center;
-        margin: 0 auto 32px;
-        box-shadow: 0 18px 45px rgba(16,36,62,.18);
-        position: relative;
-        animation: float 4s ease-in-out infinite;
-      }
-
-      .illustration svg {
-        width: 65px;
-        height: 65px;
-      }
-
-      .sound-wave {
-        position: absolute;
-        right: -17px;
-        bottom: -12px;
-        background: #ffc629;
-        width: 48px;
-        height: 48px;
-        border: 5px solid #f5f7fb;
-        border-radius: 17px;
-        display: grid;
-        place-items: center;
-        color: #10243e;
-        font-size: 20px;
-        font-weight: 800;
-      }
-
-      .eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        color: #2677e8;
-        background: #eaf2ff;
-        border-radius: 30px;
-        padding: 9px 15px;
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 1.3px;
-        text-transform: uppercase;
-        margin-bottom: 22px;
-      }
-
-      h1 {
-        font-family: 'Outfit', sans-serif;
-        font-size: clamp(38px, 6vw, 64px);
-        line-height: 1.08;
-        letter-spacing: -2.8px;
-        font-weight: 800;
-        max-width: 750px;
-        margin: 0 auto 20px;
-      }
-
-      h1 span {
-        color: #2677e8;
-      }
-
-      .description {
-        max-width: 590px;
-        margin: auto;
-        font-size: 16px;
-        line-height: 1.9;
-        color: #718096;
-      }
-
-      .message-card {
-        max-width: 680px;
-        margin: 42px auto 0;
-        padding: 27px;
-        background: white;
-        border: 1px solid #e8edf4;
-        border-radius: 22px;
-        box-shadow: 0 15px 50px rgba(16,36,62,.055);
-        text-align: left;
-      }
-
-      .message-top {
-        display: flex;
-        align-items: center;
-        gap: 13px;
-        margin-bottom: 23px;
-      }
-
-      .message-icon {
-        width: 44px;
-        height: 44px;
-        border-radius: 14px;
-        background: #fff5d9;
-        display: grid;
-        place-items: center;
-        font-size: 21px;
-      }
-
-      .message-top strong {
-        font-size: 15px;
-      }
-
-      .message-top p {
-        color: #94a3b8;
-        font-size: 12px;
-        margin-top: 4px;
-      }
-
-      .steps {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 13px;
-      }
-
-      .step {
-        padding: 17px 14px;
-        background: #f7f9fc;
-        border-radius: 15px;
-      }
-
-      .step-number {
-        color: #2677e8;
-        font-size: 11px;
-        font-weight: 800;
-        margin-bottom: 12px;
-      }
-
-      .step strong {
-        display: block;
-        font-size: 13px;
-        margin-bottom: 6px;
-      }
-
-      .step p {
-        font-size: 11px;
-        line-height: 1.6;
-        color: #8592a5;
-      }
-
-      .actions {
-        display: flex;
-        justify-content: center;
-        gap: 13px;
-        flex-wrap: wrap;
-        margin-top: 32px;
-      }
-
-      .btn {
-        text-decoration: none;
-        padding: 15px 24px;
-        border-radius: 13px;
-        font-size: 13px;
-        font-weight: 800;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        transition: .25s ease;
-      }
-
-      .btn-primary {
-        background: #10243e;
-        color: #ffc629;
-        box-shadow: 0 8px 20px rgba(16,36,62,.15);
-      }
-
-      .btn-primary:hover {
-        background: #1c3657;
-        transform: translateY(-3px);
-      }
-
-      .btn-secondary {
-        background: white;
-        color: #10243e;
-        border: 1px solid #e2e8f0;
-      }
-
-      .btn-secondary:hover {
-        border-color: #2677e8;
-        transform: translateY(-3px);
-      }
-
-      .bottom-note {
-        margin-top: 37px;
-        color: #8491a4;
-        font-size: 13px;
-        line-height: 1.8;
-      }
-
-      .bottom-note strong {
-        color: #10243e;
-      }
-
-      footer {
-        padding: 24px;
-        text-align: center;
-        color: #a0aabb;
-        font-size: 11px;
-        position: relative;
-        z-index: 1;
-      }
-
-      footer span {
-        color: #10243e;
-        font-weight: 800;
-      }
-
-      @keyframes float {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-9px); }
-      }
-
-      @media(max-width: 600px) {
-        header {
-          padding: 22px 18px;
-        }
-
-        .brand {
-          font-size: 21px;
-        }
-
-        .brand-icon {
-          width: 38px;
-          height: 38px;
-        }
-
-        .status {
-          font-size: 9px;
-          padding: 9px 11px;
-        }
-
-        main {
-          padding: 45px 19px 55px;
-        }
-
-        h1 {
-          letter-spacing: -1.7px;
-        }
-
-        .description {
-          font-size: 14px;
-        }
-
-        .message-card {
-          padding: 20px;
-        }
-
-        .steps {
-          grid-template-columns: 1fr;
-        }
-
-        .step {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .actions {
-          flex-direction: column;
-        }
-
-        .btn {
-          width: 100%;
-        }
-      }
-    </style>
-  </head>
-
-  <body>
-    <div class="page">
-      <div class="ambient one"></div>
-      <div class="ambient two"></div>
-
-      <header>
-        <div class="brand">
-          <div class="brand-icon">M&T</div>
-          Mac&Talk
-        </div>
-
-        <div class="status">
-          <span class="status-dot"></span>
-          Under maintenance
-        </div>
-      </header>
-
-      <main>
-        <div class="illustration">
-          <svg viewBox="0 0 64 64" fill="none"
-               xmlns="http://www.w3.org/2000/svg">
-            <rect x="19" y="5" width="26" height="39"
-                  rx="13" stroke="#ffc629" stroke-width="3.5"/>
-            <path d="M11 30V32C11 43.6 20.4 53 32 53C43.6 53 53 43.6 53 32V30"
-                  stroke="white" stroke-width="3.5"
-                  stroke-linecap="round"/>
-            <path d="M32 53V60M23 60H41"
-                  stroke="white" stroke-width="3.5"
-                  stroke-linecap="round"/>
-          </svg>
-          <div class="sound-wave">♪</div>
-        </div>
-
-        <div class="eyebrow">
-          <span>✦</span>
-          A little behind the scenes
-        </div>
-
-        <h1>
-          We're getting things<br>
-          <span>ready for you!</span>
-        </h1>
-
-        <p class="description">
-          Our Podcasts page is temporarily closed while our
-          administration works on some improvements.
-          But your voice doesn't have to wait!
-        </p>
-
-        <section class="message-card">
-          <div class="message-top">
-            <div class="message-icon">🎙️</div>
-            <div>
-              <strong>Your next podcast starts here</strong>
-              <p>Keep creating while we improve the experience.</p>
-            </div>
-          </div>
-
-          <div class="steps">
-            <div class="step">
-              <div class="step-number">01 / RECORD</div>
-              <strong>Record your podcast</strong>
-              <p>Share your ideas, stories and conversations.</p>
-            </div>
-
-            <div class="step">
-              <div class="step-number">02 / LISTEN</div>
-              <strong>Listen before publishing</strong>
-              <p>Review your recording and make sure everything sounds right.</p>
-            </div>
-
-            <div class="step">
-              <div class="step-number">03 / PUBLISH</div>
-              <strong>Get ready to share</strong>
-              <p>Prepare your podcast for publication when the page is available again.</p>
-            </div>
-          </div>
-        </section>
-
-        <div class="actions">
-          <a href="user.html" class="btn btn-primary">
-            ← Return to Dashboard
-          </a>
-        </div>
-
-        <p class="bottom-note">
-          Every voice has a story worth hearing.<br>
-          <strong>We're happy to listen to you. Keep creating!</strong> 💛
-        </p>
-      </main>
-
-      <footer>
-        <span>Mac&Talk</span> — Our Voices, Better Ideas!
-        <br><br>
-        LEARN TOGETHER. GROW TOGETHER.
-      </footer>
-    </div>
-  </body>
-  </html>
-  `;
-
-  window.stop();
+    );
+
+    if (!response.ok) throw new Error("Could not read the page switch.");
+
+    const rows = await response.json();
+    const isBlocked = rows.length > 0 && rows[0].is_blocked === true;
+
+    if (isBlocked) {
+      document.documentElement.style.visibility = "visible";
+      document.documentElement.innerHTML = `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <meta name="theme-color" content="#10243e">
+          <title>Podcasts | Mac&Talk</title>
+          <link rel="preconnect" href="https://fonts.googleapis.com">
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+          <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+          <style>
+            *{box-sizing:border-box;margin:0;padding:0}
+            body{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f7fb;color:#10243e;font-family:'DM Sans',Arial,sans-serif;text-align:center}
+            .panel{width:min(100%,560px);padding:48px 34px;background:#fff;border:1px solid #e5e9f0;border-radius:24px;box-shadow:0 22px 70px rgba(16,36,62,.09)}
+            .brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:34px;font-weight:800;font-size:19px}
+            .mark{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#ffc629;font-size:14px}
+            .symbol{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 24px;border-radius:22px;background:#fff5d7;font-size:34px}
+            h1{font-family:Outfit,'DM Sans',sans-serif;font-size:clamp(27px,5vw,38px);line-height:1.15;margin-bottom:14px}
+            p{color:#758195;font-size:15px;line-height:1.75}
+            .line{width:48px;height:4px;margin:28px auto 0;border-radius:9px;background:#ffc629}
+            @media(max-width:480px){.panel{padding:38px 22px}}
+          </style>
+        </head>
+        <body>
+          <main class="panel">
+            <div class="brand"><span class="mark">M&T</span> Mac&Talk</div>
+            <div class="symbol">🎧</div>
+            <h1>Podcasts are temporarily unavailable</h1>
+            <p>We're taking a short break to make things better. Please check back soon.</p>
+            <div class="line"></div>
+          </main>
+        </body>
+        </html>`;
+      window.stop();
+      return;
+    }
+  } catch (error) {
+    console.warn("Mac&Talk page switch could not be checked; loading normally.", error);
+  }
+
+  document.documentElement.style.visibility = "visible";
 })();
 </script>
 
