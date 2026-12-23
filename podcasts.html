@@ -224,7 +224,9 @@ button:focus-visible, a:focus-visible {
   border-radius: 25px;
   background: linear-gradient(145deg, #fff7d8, #ffedaa);
   color: #10243e;
-  font-size: 37px;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -1px;
   box-shadow: 0 12px 28px rgba(255,198,41,.18);
 }
 .blocked-eyebrow {
@@ -943,11 +945,11 @@ button:focus-visible, a:focus-visible {
         blockedNotice.className = "podcasts-blocked-notice";
         blockedNotice.setAttribute("role", "status");
         blockedNotice.innerHTML = `
-          <div class="blocked-symbol" aria-hidden="true">✦</div>
+          <div class="blocked-symbol" aria-label="Mac&Talk logo">M&amp;T</div>
           <div class="blocked-eyebrow">MAC&amp;TALK · PODCASTS</div>
           <h2>We’re building something better.</h2>
           <p class="blocked-lead">The Podcasts page is currently under maintenance while we improve your experience.</p>
-          <p class="blocked-description">We’re refreshing the page’s design, CSS, layout, and visual details to create a more modern, attractive, and easier-to-use space. We’re also refining the interface and navigation so you can enjoy a smoother Podcasts experience. The page will be available again as soon as these improvements are complete.</p>
+          
           <div class="blocked-progress"><span class="blocked-progress-dot" aria-hidden="true"></span><span>Design improvements in progress</span></div>
           <p class="blocked-thanks">Thank you for your patience and understanding.<br>The Mac&amp;Talk Team</p>
         `;
