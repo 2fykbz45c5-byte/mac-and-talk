@@ -1800,7 +1800,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
                             <label for="podcastMediaUrl">Or paste a media link</label>
                             <input id="podcastMediaUrl" type="url" inputmode="url" placeholder="https://example.com/audio.mp3 or video.mp4">
                             <button class="studio-btn" id="loadPodcastMediaUrl" type="button">Convert to MP3</button>
-                            <small>Paste a direct, public HTTPS audio/video file URL. The server converts supported files to MP3 and saves them in Mac&Talk. Social-media page links are not supported by this converter.</small>
+                            <small>Paste a public HTTPS link to a downloadable audio or video file. Mac&Talk converts accessible files to MP3. Social-media page links work only when the platform provides a permitted direct media download; protected or restricted links cannot be imported.</small>
                             <div id="videoAudioProgress" class="saved-audio-file" hidden role="status">Preparing audio from video…</div>
                             <div class="saved-audio-file" id="savedPodcastFileInfo" hidden></div>
                           </div>
@@ -3456,7 +3456,7 @@ async function loadMacTalkMemberId(user) {
           const field = $("podcastMediaUrl");
           const raw = safeText(field?.value);
           if (!raw) {
-            setStudioStatus("recordStatus", "Paste a public media-file URL first.", true);
+            setStudioStatus("recordStatus", "Paste a media link first.", true);
             return;
           }
 
@@ -3466,7 +3466,7 @@ async function loadMacTalkMemberId(user) {
             return;
           }
           if (url.protocol !== "https:") {
-            setStudioStatus("recordStatus", "Only secure HTTPS media links are supported.", true);
+            setStudioStatus("recordStatus", "Only secure HTTPS links are supported.", true);
             return;
           }
 
@@ -3486,34 +3486,54 @@ async function loadMacTalkMemberId(user) {
           $("recordPreview").hidden = true;
           $("savedPodcastFileInfo").hidden = true;
           $("publishPodcastBtn").disabled = true;
-          setStudioStatus("recordStatus", "Sending your media link to Mac&Talk. Converting it to MP3…");
+          setStudioStatus("recordStatus", "Checking the link and starting MP3 conversion…");
 
-          try {
-            // supabase.functions.invoke automatically sends the current signed-in user's session.
-            const { data, error } = await supabase.functions.invoke(
-              "import-podcast-media",
-              { body: { url: url.href } }
-            );
-
+          const invokeFunction = async (name, body) => {
+            const { data, error } = await supabase.functions.invoke(name, { body });
             if (error) {
-              let details = error.message || "The media conversion request failed.";
+              let message = error.message || "The media request failed.";
               try {
-                const response = error.context;
-                if (response && typeof response.json === "function") {
-                  const payload = await response.json();
-                  if (payload?.error) details = payload.error;
+                if (error.context && typeof error.context.json === "function") {
+                  const payload = await error.context.json();
+                  if (payload?.error) message = payload.error;
                 }
               } catch (_) {}
-              throw new Error(details);
+              throw new Error(message);
+            }
+            if (data?.error) throw new Error(data.error);
+            return data;
+          };
+
+          try {
+            const started = await invokeFunction("media-convert", { url: url.href });
+            if (!started?.success || !started?.job_id) {
+              throw new Error(started?.error || "The converter could not start this media job.");
             }
 
-            if (!data?.success || !data?.audio_path || !data?.audio_url) {
-              throw new Error(data?.error || "The converter did not return a saved MP3 file.");
+            let finished = false;
+            for (let attempt = 0; attempt < 60; attempt++) {
+              await new Promise(resolve => setTimeout(resolve, 2000));
+              const status = await invokeFunction("media-status", { job_id: started.job_id });
+              if (status.status === "error") {
+                throw new Error(status.error || "This platform does not permit access to this media. Please try another link.");
+              }
+              if (status.status === "finished" || status.status === "saved") {
+                finished = true;
+                break;
+              }
+              setStudioStatus("recordStatus", `Converting media to MP3… (${Math.min(attempt + 1, 60)}/60)`);
+            }
+            if (!finished) throw new Error("The conversion is taking longer than expected. Please try again in a moment.");
+
+            setStudioStatus("recordStatus", "Conversion complete. Saving the MP3 in Mac&Talk…");
+            const saved = await invokeFunction("media-save", { job_id: started.job_id });
+            if (!saved?.success || !saved?.audio_path || !saved?.audio_url) {
+              throw new Error(saved?.error || "The converter did not return a saved MP3 file.");
             }
 
-            convertedPodcastPath = data.audio_path;
-            savedPodcastUploadName = data.filename || "podcast.mp3";
-            $("recordPreview").src = data.audio_url;
+            convertedPodcastPath = saved.audio_path;
+            savedPodcastUploadName = saved.filename || "podcast.mp3";
+            $("recordPreview").src = saved.audio_url;
             $("recordPreview").hidden = false;
             $("recordPreview").load();
             $("savedPodcastAudio").value = "";
